@@ -1,0 +1,64 @@
+<div id="navbar" *transloco="let t; prefix: 'navbar'">
+  <div class="flex gap-4 align-items-center">
+    <img src="assets/logo_flat.png" class="logo">
+    <img src="api/static/public/{{portName}}/logo.png" class="logo mobile-invisible">
+
+    @if (roles && roles.length > 0) {
+    <h1 class="role">
+      {{ (("roles." + roles[0]) | transloco).toUpperCase() }}
+    </h1>
+    }
+
+  </div>
+
+  @if (roles && roles.length > 1) {
+  <h3 class="other-roles" *ngIf="roles.length > 1" [pTooltip]="rolesTooltipText()">
+    (+{{roles.length-1}})
+  </h3>
+  }
+
+  <div class="ml-auto flex items-center" style="align-items: center;">
+    <div class="nav-button" (click)="chatPanel.toggle($event)">
+      <i class="pi pi-bell">
+      </i>
+      <p-overlayPanel #chatPanel id="chat-panel" [styleClass]="'custom-overlay-panel'">
+        <h4 style="margin-top: 0">{{ t('notifications') }}</h4>
+        @if (userChatNotifications().length > 0) {
+        <p-listbox class="custom-listbox" [listStyle]="{ 'max-height': '80vh'}"
+          [options]="userNotificationService.filterLatestNotifications()" optionLabel="text" focusOnHover="true">
+          <ng-template let-notification pTemplate="item">
+            <div class="important-notification" (click)="navigateToList(notification)">
+              <i class="pi pi-times notification-close" (click)="removeNotification($event, notification)"></i>
+              <div class="flex-space-between" *ngIf="notification.state">
+                <span class="list-name state" [ngStyle]="{'color': getNoaStateColor(notification.state)}">{{
+                  ("states.name." + notification.state) | transloco }}</span>
+              </div>
+              <div class="flex-space-between" *ngIf="notification.berthNumber">
+                <span class="list-name">{{ t('berthNo') }}: {{ notification.berthNumber }}</span>
+              </div>
+              <div class="flex-space-between">
+                <span class="list-name">{{ notification.message }}</span>
+              </div>
+            </div>
+          </ng-template>
+        </p-listbox>
+        } @else {
+        <div><span>{{ t('noNotifications') }}</span></div>
+        }
+      </p-overlayPanel>
+      <span *ngIf="numberOfNotifications() > 0" class="notification-badge">
+        {{ numberOfNotifications()}}
+      </span>
+    </div>
+
+    <div class="nav-button" (click)="settingsPanel.toggle($event)">
+      <i class="pi pi-cog"></i>
+    </div>
+
+    <app-settings #settingsPanel></app-settings>
+
+    <div class="nav-button">
+      <i class="pi pi-power-off" (click)="signOut()" id="cy-log-out"></i>
+    </div>
+  </div>
+</div>

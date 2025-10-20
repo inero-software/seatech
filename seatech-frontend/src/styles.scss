@@ -1,0 +1,53 @@
+// override the default theme variables
+$primaryColor: #002251;
+$primaryLightColor: #e4eefd;
+$primaryDarkColor: #001b41;
+$primaryDarkerColor: #001430;
+$primaryTextColor: #ffffff;
+
+
+@import '../node_modules/primeng-sass-theme/themes/lara/lara-light/indigo/theme';
+@import "primeicons/primeicons.css";
+@import 'primeflex/primeflex.scss';
+@import "primeng/resources/primeng.css";
+
+body {
+    margin: unset;
+}
+
+// colors used within the custom app components
+:root {
+    --primary-color: #002251;
+    --secondary-color: #e4eefd;
+    --grayed-out-color: #d4d4d4;
+    --highlight-color: #00CCC6;
+    --highlight-color-darker: #00aaa4;
+}
+
+.p-button {
+    cursor: pointer;
+}
+
+html {
+    // This fixes a bug when a scrollable element has very long content in chrome.
+    overflow: hidden;
+}
+
+/* Scroll bar stylings */
+::-webkit-scrollbar {
+  width: .5rem;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--lightestgrey);
+}
+
+::-webkit-scrollbar-thumb {
+  background: lightgrey;
+  border-radius: 5px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: gray;
+}

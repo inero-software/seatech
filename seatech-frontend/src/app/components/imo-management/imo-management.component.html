@@ -1,0 +1,14 @@
+<app-layout-with-header *transloco="let t; prefix: 'arrivals'">
+
+<div class="imo-lists">
+  <div class="section">
+    <app-imo-list [service]="blacklistService" prefix="blacklist" class="imo-list"></app-imo-list>
+  </div>
+  <div class="section">
+    <app-imo-list [service]="ignorelistService" prefix="ignorelist" class="imo-list"></app-imo-list>
+  </div>
+  <div class="section">
+    <app-imo-list [service]="multipleEntryListService" prefix="multiple_entry_list" class="imo-list"></app-imo-list>
+  </div>
+</div>
+</app-layout-with-header>

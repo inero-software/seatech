@@ -1,0 +1,49 @@
+@if (noa) {
+@if (initialized) {
+<div class="container" *transloco="let t; prefix: 'calendar'">
+  <div class="map hidden md:inline">
+    <ng-container  *ngTemplateOutlet="quayCycler"></ng-container>
+    <div style="position: relative">
+      <div class="floating-warning" *ngIf="isSelectedQuayNotFitting">
+        <p-message severity="warn" [text]="t('quayDoesNotFit')"></p-message>
+      </div>
+    </div>
+      <app-map #map [quays]="quays" [fittingQuays]="fittingQuays" (mapInitialized)="onMapInitialized()"></app-map>
+
+  </div>
+  <div class="reservations md:w-6">
+    <div class="md:hidden inline">
+      <ng-container *ngTemplateOutlet="quayCycler"></ng-container>
+        <div *ngIf="isSelectedQuayNotFitting">
+          <p-message severity="warn" [text]="t('quayDoesNotFit')"></p-message>
+      </div>
+    </div>
+      <app-reservations [selectedQuay]="selectedQuay" [blockedBollards]="blockedBollards" [noa]="noa"
+      [calendarData]="calendarData" [showDetails]="showDetails" [readonly]="readonly" [selectedEntry]="selectedEntry()"></app-reservations>
+  </div>
+</div>
+}
+} @else {
+<ng-container *ngTemplateOutlet="calendar"></ng-container>
+}
+
+
+<ng-template #calendar>
+  <app-layout-with-header>
+    <ng-container *ngTemplateOutlet="quayCycler"></ng-container>
+    <div class="reservations w-full">
+      <app-reservations [selectedQuay]="selectedQuay" [showDetails]="showDetails"
+        [readonly]="readonly"></app-reservations>
+    </div>
+  </app-layout-with-header>
+</ng-template>
+
+<ng-template #quayCycler>
+  <div class="quay-cycler">
+    <button pButton type="button" class="p-button-outlined" icon="pi pi-chevron-left" (click)="switchQuay(-1);"
+      [text]="true"></button>
+    <span id="cy-quay-name">{{"calendar.quay" | transloco}} {{ selectedQuay?.name }}</span>
+    <button pButton type="button" class="p-button-outlined" icon="pi pi-chevron-right" [text]="true"
+      (click)="switchQuay(1)"></button>
+  </div>
+</ng-template>

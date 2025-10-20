@@ -1,0 +1,8 @@
+*.tf
+*.hcl
+*.tfstate
+*.tfstate.backup
+
+/local/terraform/.terraform/
+/.idea/
+

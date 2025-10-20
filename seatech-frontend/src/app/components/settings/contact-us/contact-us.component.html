@@ -1,0 +1,27 @@
+<p-dialog [header]="'settings.contactUs.title' | transloco" [(visible)]="visible" [modal]="true" [closable]="true" position="top"
+    [draggable]="false" [resizable]="false">
+    <form [formGroup]="form" class="contact-us-form p-fluid">
+        @if (!user) {
+        <p-floatLabel>
+            <input type="text" pInputText formControlName="name" />
+            <label for="float-input"> {{ ('settings.contactUs.name') | transloco }} </label>
+        </p-floatLabel>
+
+        <p-floatLabel>
+            <input type="email" pInputText formControlName="email" />
+            <label for="float-input">{{ ('settings.contactUs.email') | transloco }}</label>
+        </p-floatLabel>
+        }
+
+        <p-floatLabel>
+            <textarea rows="5" cols="30" pInputTextarea formControlName="message">
+                </textarea>
+            <label for="float-input">{{ ('settings.contactUs.message') | transloco }} </label>
+        </p-floatLabel>
+    </form>
+
+    <ng-template pTemplate="footer">
+        <p-button [label]="'cancel' | transloco" [text]="true" severity="secondary" (onClick)="hide()" />
+        <p-button [label]="'send' | transloco" (onClick)="send()" [disabled]="form.invalid" [loading]="loading()" />
+    </ng-template>
+</p-dialog>

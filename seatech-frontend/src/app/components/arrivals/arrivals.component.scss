@@ -1,0 +1,159 @@
+:host {
+  color: var(--primary-color);
+}
+
+.container {
+  position: relative;
+}
+
+::ng-deep .p-sidebar {
+  top: 10% !important;
+
+  @media (max-width: 768px) {
+    top: 20% !important;
+    width: 100% !important;
+    height: 90%;
+  }
+}
+
+.arrivals-list {
+  width: 100%;
+}
+
+.filter-container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.search-container {
+  display: flex;
+  align-items: center;
+  height: 40px;
+  margin-left: 10%;
+  width: 90%;
+}
+
+.search-container i {
+  margin-right: 0.5em;
+}
+
+.search-container input {
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+th {
+  text-align: left;
+  color: var(--primary-color);
+}
+
+tr {
+  height: 40px;
+}
+
+td {
+  display: table-cell;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+td.status-col {
+  font-weight: bold;
+
+  div {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+  
+    .status-text {
+      flex: 1;
+    }
+
+    app-icon {
+      height: 1em;
+      width: 1em;
+    }
+  }
+}
+
+.button-container {
+  display: flex;
+  justify-content: space-evenly;
+  margin-top: 20px;
+}
+
+.button-container button {
+  height: 40px;
+  margin-right: 10px;
+  width: 40%;
+}
+
+.hidden-multiselect::ng-deep {
+  .p-multiselect {
+    flex-direction: row-reverse;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    outline: transparent;
+  }
+
+  .p-multiselect-label {
+    display: none;
+  }
+
+  timesicon {
+    margin-left: 2em;
+  }
+}
+
+:host ::ng-deep .p-treetable .p-treetable-loading-overlay {
+  background: transparent;
+  margin-top: 3rem;
+}
+
+@media (max-width: 425px) {
+  .mobile-invisible {
+    display: none;
+  }
+}
+
+.entry-row {
+  background-color: var(--blue-50);
+}
+.entry-row.p-highlight {
+  background-color: #EEF2FF;
+}
+
+.status-col {
+  width: 15em;
+}
+
+.update-col {
+  width: 12em;
+}
+
+.berthNo-col {
+  width: 10em;
+}
+
+.eta-col, .etd-col {
+  width: 8em;
+}
+
+.vessel-col {
+  width: 15em;
+}
+
+.quay-col {
+  width: 7em;
+}
+
+.issuer-col {
+  width: 10em;
+}
+
+.buttons-col {
+  width: 5em;
+}

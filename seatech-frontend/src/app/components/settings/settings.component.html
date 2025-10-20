@@ -1,0 +1,53 @@
+<p-overlayPanel #settingsPanel id="settings-panel" [styleClass]="'custom-overlay-panel'">
+    <div class="panel-container" *transloco="let t; prefix: 'settings'">
+        <h4 class="m-0">{{ t('title') }}</h4>
+        <div class="flex flex-column gap-3">
+            <div class="mt-4">
+                <span class="font-medium text-500 block mb-3">
+                    {{ t('language') }}
+                </span>
+                <app-lang-choice></app-lang-choice>
+            </div>
+
+            <div class="my-2">
+                <span class="font-medium text-500 block mb-3">
+                    {{ t('profile.title') }}
+                </span>
+                <form [formGroup]="form" class="profile-form">
+                    <p-floatLabel>
+                        <input type="text" pInputText formControlName="firstName">
+                        <label for="float-input"> {{ t('profile.firstName') }} </label>
+                    </p-floatLabel>
+
+                    <p-floatLabel>
+                        <input type="text" pInputText formControlName="lastName">
+                        <label for="float-input">{{ t('profile.lastName') }} </label>
+                    </p-floatLabel>
+                </form>
+
+                <p-button (click)="updateUserProfile()" [loading]="loading()">
+                    <i class="pi pi-save mr-2"></i>
+                    {{ t('profile.saveChanges') }}
+                </p-button>
+
+                <p-button (click)="changePassword()" [loading]="loading()">
+                    <i class="pi pi-key mr-2"></i>
+                    {{ t('profile.changePassword') }}
+                </p-button>
+            </div>
+
+            <div class="my-2">
+                <span class="font-medium block text-500 mb-3">
+                    {{ t('documents') }}
+                </span>
+                <a [href]="userManualPath()" target="_blank">{{ t('userManual') }}</a>
+            </div>
+
+            <p-button (click)="contactUs.show()">
+                <i class="pi pi-envelope mr-2"></i>
+                {{ t('contactUs.title') }}
+            </p-button>
+        </div>
+    </div>
+</p-overlayPanel>
+<app-contact-us #contactUs [user]="user"></app-contact-us>

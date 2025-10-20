@@ -1,0 +1,16 @@
+.intervals-price-table {
+    td, th {
+        white-space: nowrap;
+        margin: 0;
+    }
+
+    td {
+        border-top: 1px solid #0001;
+    }
+}
+
+.intervals-price-table.invalid {
+    td {
+        border-top: 1px solid #F004;
+    }
+}

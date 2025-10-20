@@ -1,0 +1,72 @@
+:host::ng-deep {
+  p-tabview {
+    height: 80%;
+  }
+
+  .p-tabview.p-component {
+    height: 100%;
+  }
+
+  .p-tabview-panels {
+    height: 82.5%;
+    overflow-y: auto;
+  }
+}
+
+.button-container {
+  display: flex;
+  justify-content: space-evenly;
+}
+
+.limited-text {
+  display: inline-block;
+  vertical-align: text-bottom;
+  width: 60%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.button-container button {
+  height: 40px;
+  margin-right: 10px;
+  width: 40%;
+}
+
+.two-column {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+
+  .detail-item {
+    margin-bottom: 1px;
+    font-size: small
+  }
+}
+
+.detail-item {
+  margin-bottom: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.highlight-button {
+  background-color: var(--highlight-color);
+  border-color: var(--highlight-color);
+  color: white !important;
+}
+
+.highlight-button:hover {
+  background-color: var(--highlight-color-darker);
+  border-color: var(--highlight-color-darker);
+}
+
+.edit-dropdown {
+  display: block;
+  margin-top: 0.5em;
+
+  ::ng-deep .p-dropdown {
+    width: 100%;
+  }
+}

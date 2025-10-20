@@ -1,0 +1,149 @@
+{
+    "properties": [
+        {
+            "name": "seatech.keycloak-base-url",
+            "type": "java.lang.String",
+            "description": "Keycloak base URL"
+        },
+        {
+            "name": "seatech.front-end-url",
+            "type": "java.lang.String",
+            "description": "Front-end URL"
+        },
+        {
+            "name": "seatech.front-end-client-id",
+            "type": "java.lang.String",
+            "description": "Frontend application client ID"
+        },
+        {
+            "name": "seatech.welcome-email-lifespan-days",
+            "type": "java.lang.String",
+            "description": "Welcome email lifespan in days"
+        },
+        {
+            "name": "seatech.keycloak-realm",
+            "type": "java.lang.String",
+            "description": "Keycloak realm name"
+        },
+        {
+            "name": "seatech.production-deployment",
+            "type": "java.lang.String",
+            "description": "Indicates if the application is deployed in production"
+        },
+        {
+            "name": "seatech.email-notifications-enabled",
+            "type": "java.lang.Boolean",
+            "description": "Indicates if email notifications are enabled"
+        },
+        {
+            "name": "seatech.price-updates-cron",
+            "type": "java.lang.String",
+            "description": "Price updates cron expression"
+        },
+        {
+            "name": "seatech.keycloak-client-uuid",
+            "type": "java.lang.String",
+            "description": "Backend application client UUID"
+        },
+        {
+            "name": "vesselfinder.api.base-url",
+            "type": "java.lang.String",
+            "description": "Base URL for the VesselFinder API"
+        },
+        {
+            "name": "vesselfinder.api.key",
+            "type": "java.lang.String",
+            "description": "API key for the VesselFinder API"
+        },
+        {
+            "name": "vesselfinder.api.client-port-locode",
+            "type": "java.lang.String",
+            "description": "Port LOCODE"
+        },
+        {
+            "name": "vesselfinder.api.log-credits",
+            "type": "java.lang.Boolean",
+            "description": "Indicates if the remaining credits should be logged"
+        },
+        {
+            "name": "vesselfinder.api.query-timeout",
+            "type": "java.lang.Integer",
+            "description": "Timeout for the VesselFinder API queries"
+        },
+        {
+            "name": "vesselfinder.api.ais-polling-interval-minutes",
+            "type": "java.lang.Integer",
+            "description": "Interval in minutes for polling the VesselFinder API for AIS data"
+        },
+        {
+            "name": "vesselfinder.api.ais-polling",
+            "type": "java.lang.Boolean",
+            "description": "Indicates if AIS pooling is enabled"
+        },
+        {
+            "name": "vesselfinder.cache.validity",
+            "type": "java.lang.Integer",
+            "description": "Validity of the Vesselfinder cache in seconds"
+        },
+        {
+            "name": "vesselfinder.cache.max-size",
+            "type": "java.lang.Integer",
+            "description": "Maximum size of the Vesselfinder cache"
+        },
+        {
+            "name": "graphapi.email.notification.tenant-id",
+            "type": "java.lang.String",
+            "description": "Azure AD Tenant ID for Microsoft Graph API"
+        },
+        {
+            "name": "graphapi.email.notification.client-id",
+            "type": "java.lang.String",
+            "description": "Azure AD Application (client) ID for Microsoft Graph API"
+        },
+        {
+            "name": "graphapi.email.notification.client-secret",
+            "type": "java.lang.String",
+            "description": "Azure AD Application (client) Secret for Microsoft Graph API"
+        },
+        {
+            "name": "graphapi.email.notification.sender",
+            "type": "java.lang.String",
+            "description": "Microsoft Graph API email sender"
+        },
+        {
+            "name": "graphapi.email.notification.enabled",
+            "type": "java.lang.Boolean",
+            "description": "Indicates if Microsoft Graph API email notifications are enabled"
+        },
+        {
+            "name": "email.notification.reply.from.address",
+            "type": "java.lang.String",
+            "description": "Email address for the reply-to header in email notifications"
+        },
+        {
+            "name": "email.notification.reply.from.personal",
+            "type": "java.lang.String",
+            "description": "Email address personal name for the reply-to header in email notifications"
+        },
+        {
+            "name": "seatech.port-contact-email",
+            "type": "java.lang.String",
+            "description": "Port contact email address"
+        },
+        {
+            "name": "seatech.port-email-notification-enabled",
+            "type": "java.lang.Boolean",
+            "description": "Indicates if port email notifications are enabled"
+        },
+        {
+            "name": "seatech.port-timezone-id",
+            "type": "java.lang.String",
+            "description": "Port timezone ID (e.g., Europe/Paris, America/New_York)"
+        },
+        {
+            "name": "seatech.port-name",
+            "type": "java.lang.String",
+            "description": "Port name identifier (must match the data directory name)"
+        }
+    ]
+}

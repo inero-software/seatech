@@ -1,0 +1,791 @@
+{
+  "allowRemoteResourceManagement": true,
+  "policyEnforcementMode": "ENFORCING",
+  "resources": [
+    {
+      "name": "admin-resource",
+      "ownerManagedAccess": false,
+      "displayName": "Seatech Admin Resource",
+      "attributes": {},
+      "uris": [
+        "/admin/*"
+      ],
+      "scopes": [
+        {
+          "name": "DELETE"
+        },
+        {
+          "name": "POST"
+        }
+      ],
+      "icon_uri": ""
+    },
+    {
+      "name": "noa-resource",
+      "ownerManagedAccess": false,
+      "displayName": "Seatech NoA",
+      "attributes": {},
+      "uris": [
+        "/noa",
+        "/noa/*"
+      ],
+      "scopes": [
+        {
+          "name": "DELETE"
+        },
+        {
+          "name": "GET"
+        },
+        {
+          "name": "POST"
+        },
+        {
+          "name": "PUT"
+        }
+      ],
+      "icon_uri": ""
+    },
+    {
+      "name": "noa-state-resource",
+      "ownerManagedAccess": false,
+      "displayName": "Seatech Noa State",
+      "attributes": {},
+      "uris": [
+        "/noa/reject/*",
+        "/noa/state/*",
+        "/noa/quay/*"
+      ],
+      "scopes": [
+        {
+          "name": "PATCH"
+        }
+      ],
+      "icon_uri": ""
+    },
+    {
+      "name": "cost-type-resource",
+      "ownerManagedAccess": false,
+      "displayName": "Seatech Cost Type",
+      "attributes": {},
+      "uris": [
+        "/cost-type/*",
+        "/cost-type"
+      ],
+      "scopes": [
+        {
+          "name": "GET"
+        },
+        {
+          "name": "POST"
+        },
+        {
+          "name": "PUT"
+        }
+      ],
+      "icon_uri": ""
+    },
+    {
+      "name": "imo-form-autocomplete-resource",
+      "ownerManagedAccess": false,
+      "displayName": "IMO form autocomplete",
+      "attributes": {},
+      "uris": [
+        "/imo"
+      ],
+      "scopes": [
+        {
+          "name": "GET"
+        }
+      ],
+      "icon_uri": ""
+    },
+    {
+      "name": "quay-resource",
+      "ownerManagedAccess": false,
+      "displayName": "Quay Resource",
+      "attributes": {},
+      "uris": [
+        "/quay/*"
+      ],
+      "scopes": [
+        {
+          "name": "PATCH"
+        },
+        {
+          "name": "GET"
+        },
+        {
+          "name": "POST"
+        }
+      ],
+      "icon_uri": ""
+    },
+    {
+      "name": "company-resource",
+      "ownerManagedAccess": false,
+      "displayName": "Company resource",
+      "attributes": {},
+      "uris": [
+        "/company",
+        "/company/*"
+      ],
+      "scopes": [
+        {
+          "name": "DELETE"
+        },
+        {
+          "name": "GET"
+        },
+        {
+          "name": "POST"
+        },
+        {
+          "name": "PUT"
+        }
+      ],
+      "icon_uri": ""
+    },
+    {
+      "name": "error-resource",
+      "ownerManagedAccess": false,
+      "displayName": "Error resource",
+      "attributes": {},
+      "uris": [
+        "/error",
+        "/error/*"
+      ],
+      "scopes": [
+        {
+          "name": "PATCH"
+        },
+        {
+          "name": "DELETE"
+        },
+        {
+          "name": "GET"
+        },
+        {
+          "name": "POST"
+        },
+        {
+          "name": "PUT"
+        }
+      ],
+      "icon_uri": ""
+    },
+    {
+      "name": "user-resource",
+      "ownerManagedAccess": false,
+      "displayName": "User Resource",
+      "attributes": {},
+      "uris": [
+        "/users",
+        "/users/*"
+      ],
+      "scopes": [
+        {
+          "name": "DELETE"
+        },
+        {
+          "name": "GET"
+        },
+        {
+          "name": "POST"
+        },
+        {
+          "name": "PUT"
+        }
+      ],
+      "icon_uri": ""
+    },
+    {
+      "name": "quay-list-resource",
+      "ownerManagedAccess": false,
+      "displayName": "Quay list resource",
+      "attributes": {},
+      "uris": [
+        "/quay",
+        "/quay/available-quays",
+        "/quay/{id}/occupancy"
+      ],
+      "scopes": [
+        {
+          "name": "GET"
+        },
+        {
+          "name": "POST"
+        }
+      ],
+      "icon_uri": ""
+    },
+    {
+      "name": "blacklist-resource",
+      "ownerManagedAccess": false,
+      "displayName": "IMO blacklist resource",
+      "attributes": {},
+      "uris": [
+        "/blacklist",
+        "/blacklist/*"
+      ],
+      "scopes": [
+        {
+          "name": "DELETE"
+        },
+        {
+          "name": "GET"
+        },
+        {
+          "name": "POST"
+        }
+      ],
+      "icon_uri": ""
+    },
+    {
+      "name": "ignorelist-resource",
+      "ownerManagedAccess": false,
+      "displayName": "IMO ignorelist resource",
+      "attributes": {},
+      "uris": [
+        "/ignorelist/*",
+        "/ignorelist"
+      ],
+      "scopes": [
+        {
+          "name": "DELETE"
+        },
+        {
+          "name": "GET"
+        },
+        {
+          "name": "POST"
+        }
+      ],
+      "icon_uri": ""
+    },
+    {
+      "name": "contact-us-resource",
+      "ownerManagedAccess": false,
+      "displayName": "Contact Us Resource",
+      "attributes": {},
+      "uris": [
+        "/contact-us"
+      ],
+      "scopes": [
+        {
+          "name": "POST"
+        }
+      ],
+      "icon_uri": ""
+    },
+    {
+      "name": "notification-resource",
+      "ownerManagedAccess": false,
+      "displayName": "Seatech Notification Resource",
+      "attributes": {},
+      "uris": [
+        "/notifications",
+        "/notifications/*"
+      ],
+      "scopes": [
+        {
+          "name": "GET"
+        },
+        {
+          "name": "POST"
+        }
+      ],
+      "icon_uri": ""
+    },
+    {
+      "name": "account-resource",
+      "ownerManagedAccess": false,
+      "displayName": "Account Resource",
+      "attributes": {},
+      "uris": [
+        "/account/*"
+      ],
+      "scopes": [
+        {
+          "name": "PUT"
+        }
+      ],
+      "icon_uri": ""
+    },
+    {
+      "name": "constants-resource",
+      "ownerManagedAccess": false,
+      "displayName": "Constants Resource",
+      "attributes": {},
+      "uris": [
+        "/constants/*"
+      ],
+      "scopes": [
+        {
+          "name": "GET"
+        }
+      ],
+      "icon_uri": ""
+    },
+    {
+      "name": "static-resource",
+      "ownerManagedAccess": false,
+      "displayName": "Static files resource",
+      "attributes": {},
+      "uris": [
+        "/map/*"
+      ],
+      "scopes": [
+        {
+          "name": "GET"
+        }
+      ],
+      "icon_uri": ""
+    },
+    {
+      "name": "noa-issuer-resource",
+      "ownerManagedAccess": false,
+      "displayName": "Noa Issuer Resource",
+      "attributes": {},
+      "uris": [
+        "/noa/issuer/*"
+      ],
+      "scopes": [
+        {
+          "name": "PATCH"
+        }
+      ],
+      "icon_uri": ""
+    },
+    {
+    "name": "multiple-entry-list-resource",
+    "ownerManagedAccess": false,
+    "displayName": "Multiple entry list resource",
+    "attributes": {},
+    "uris": [
+      "/multiple-entry-list/*",
+      "/multiple-entry-list"
+    ],
+    "scopes": [
+      {
+        "name": "DELETE"
+      },
+      {
+        "name": "GET"
+      },
+      {
+        "name": "POST"
+      }
+    ],
+    "icon_uri": ""
+    }
+  ],
+  "policies": [
+    {
+      "name": "Only Admin User Policy",
+      "description": "Defines that only an admin can do something",
+      "type": "role",
+      "logic": "POSITIVE",
+      "decisionStrategy": "UNANIMOUS",
+      "config": {
+        "fetchRoles": "false",
+        "roles": "[{\"id\":\"seatech-resource-server/ADMIN\",\"required\":false}]"
+      }
+    },
+    {
+      "name": "Only Shipping Agent Policy",
+      "description": "Defines that only a shipping agent can do something",
+      "type": "role",
+      "logic": "POSITIVE",
+      "decisionStrategy": "UNANIMOUS",
+      "config": {
+        "fetchRoles": "false",
+        "roles": "[{\"id\":\"seatech-resource-server/SHIPPING_AGENT\",\"required\":false}]"
+      }
+    },
+    {
+      "name": "Only Port Controller Policy",
+      "description": "Defines that only a port controller can do something",
+      "type": "role",
+      "logic": "POSITIVE",
+      "decisionStrategy": "UNANIMOUS",
+      "config": {
+        "fetchRoles": "false",
+        "roles": "[{\"id\":\"seatech-resource-server/PORT_CONTROLLER\",\"required\":false}]"
+      }
+    },
+    {
+      "name": "Only Port Coordinator Policy",
+      "description": "Defines that only a port coordinator can do something",
+      "type": "role",
+      "logic": "POSITIVE",
+      "decisionStrategy": "UNANIMOUS",
+      "config": {
+        "fetchRoles": "false",
+        "roles": "[{\"id\":\"seatech-resource-server/PORT_COORDINATOR\",\"required\":false}]"
+      }
+    },
+    {
+      "name": "Only Ship Admin Policy",
+      "description": "Defines that only a ship admin can do something",
+      "type": "role",
+      "logic": "POSITIVE",
+      "decisionStrategy": "UNANIMOUS",
+      "config": {
+        "fetchRoles": "false",
+        "roles": "[{\"id\":\"seatech-resource-server/SHIP_ADMIN\",\"required\":false}]"
+      }
+    },
+    {
+      "name": "All Users Policy",
+      "description": "Defines that any user can do something",
+      "type": "aggregate",
+      "logic": "POSITIVE",
+      "decisionStrategy": "AFFIRMATIVE",
+      "config": {
+        "applyPolicies": "[\"Only Port Controller Policy\",\"Only Port Coordinator Policy\",\"Only Shipping Agent Policy\",\"Only Admin User Policy\",\"Only Ship Admin Policy\"],\"Only Viewer Policy\""
+      }
+    },
+    {
+      "name": "Port Staff policy",
+      "description": "Port Controller or Port Coordinator",
+      "type": "aggregate",
+      "logic": "POSITIVE",
+      "decisionStrategy": "AFFIRMATIVE",
+      "config": {
+        "applyPolicies": "[\"Only Port Controller Policy\",\"Only Port Coordinator Policy\"]"
+      }
+    },
+    {
+      "name": "Shipping Agent or Ship Admin",
+      "description": "Shipping Agent or Ship Admin",
+      "type": "aggregate",
+      "logic": "POSITIVE",
+      "decisionStrategy": "AFFIRMATIVE",
+      "config": {
+        "applyPolicies": "[\"Only Shipping Agent Policy\",\"Only Ship Admin Policy\"]"
+      }
+    },
+    {
+      "name": "Only Viewer Policy",
+      "description": "Defines that only a viewer can do something",
+      "type": "role",
+      "logic": "POSITIVE",
+      "decisionStrategy": "UNANIMOUS",
+      "config": {
+        "fetchRoles": "false",
+        "roles": "[{\"id\":\"seatech-resource-server/VIEW_ONLY\",\"required\":false}]"
+      }
+    },
+    {
+      "name": "Noa Create",
+      "description": "",
+      "type": "scope",
+      "logic": "POSITIVE",
+      "decisionStrategy": "AFFIRMATIVE",
+      "config": {
+        "resources": "[\"noa-resource\"]",
+        "scopes": "[\"POST\"]",
+        "applyPolicies": "[\"Shipping Agent or Ship Admin\", \"Port Staff policy\"]"
+      }
+    },
+    {
+      "name": "Noa Update",
+      "description": "",
+      "type": "scope",
+      "logic": "POSITIVE",
+      "decisionStrategy": "AFFIRMATIVE",
+      "config": {
+        "resources": "[\"noa-resource\"]",
+        "scopes": "[\"PUT\"]",
+        "applyPolicies": "[\"Port Staff policy\",\"Shipping Agent or Ship Admin\"]"
+      }
+    },
+    {
+      "name": "Admin",
+      "description": "",
+      "type": "resource",
+      "logic": "POSITIVE",
+      "decisionStrategy": "AFFIRMATIVE",
+      "config": {
+        "resources": "[\"admin-resource\"]",
+        "applyPolicies": "[\"Only Admin User Policy\"]"
+      }
+    },
+    {
+      "name": "Noa View",
+      "description": "",
+      "type": "scope",
+      "logic": "POSITIVE",
+      "decisionStrategy": "AFFIRMATIVE",
+      "config": {
+        "resources": "[\"noa-resource\"]",
+        "scopes": "[\"GET\"]",
+        "applyPolicies": "[\"All Users Policy\"]"
+      }
+    },
+    {
+      "name": "Cost Type View",
+      "description": "",
+      "type": "scope",
+      "logic": "POSITIVE",
+      "decisionStrategy": "AFFIRMATIVE",
+      "config": {
+        "resources": "[\"cost-type-resource\"]",
+        "scopes": "[\"GET\"]",
+        "applyPolicies": "[\"All Users Policy\"]"
+      }
+    },
+    {
+      "name": "Cost Type Update",
+      "description": "",
+      "type": "scope",
+      "logic": "POSITIVE",
+      "decisionStrategy": "AFFIRMATIVE",
+      "config": {
+        "resources": "[\"cost-type-resource\"]",
+        "scopes": "[\"PUT\"]",
+        "applyPolicies": "[\"Port Staff policy\"]"
+      }
+    },
+    {
+      "name": "Noa State Update",
+      "description": "",
+      "type": "resource",
+      "logic": "POSITIVE",
+      "decisionStrategy": "AFFIRMATIVE",
+      "config": {
+        "resources": "[\"noa-state-resource\"]",
+        "applyPolicies": "[\"Port Staff policy\",\"Shipping Agent or Ship Admin\"]"
+      }
+    },
+    {
+      "name": "IMO form autocomplete",
+      "description": "",
+      "type": "scope",
+      "logic": "POSITIVE",
+      "decisionStrategy": "AFFIRMATIVE",
+      "config": {
+        "resources": "[\"imo-form-autocomplete-resource\"]",
+        "scopes": "[\"GET\"]",
+        "applyPolicies": "[\"Shipping Agent or Ship Admin\", \"Port Staff policy\"]"
+      }
+    },
+    {
+      "name": "Quay Permission",
+      "description": "",
+      "type": "resource",
+      "logic": "POSITIVE",
+      "decisionStrategy": "AFFIRMATIVE",
+      "config": {
+        "resources": "[\"quay-resource\"]",
+        "applyPolicies": "[\"Only Port Coordinator Policy\"]"
+      }
+    },
+    {
+      "name": "Noa Change Issuer",
+      "description": "",
+      "type": "scope",
+      "logic": "POSITIVE",
+      "decisionStrategy": "AFFIRMATIVE",
+      "config": {
+        "resources": "[\"noa-issuer-resource\"]",
+        "scopes": "[\"PATCH\"]",
+        "applyPolicies": "[\"Only Port Coordinator Policy\"]"
+      }
+    },
+    {
+      "name": "User Edit Create Delete",
+      "description": "",
+      "type": "scope",
+      "logic": "POSITIVE",
+      "decisionStrategy": "AFFIRMATIVE",
+      "config": {
+        "resources": "[\"user-resource\"]",
+        "scopes": "[\"POST\",\"PUT\",\"DELETE\"]",
+        "applyPolicies": "[\"Only Admin User Policy\"]"
+      }
+    },
+    {
+      "name": "Error",
+      "description": "",
+      "type": "resource",
+      "logic": "POSITIVE",
+      "decisionStrategy": "AFFIRMATIVE",
+      "config": {
+        "resources": "[\"error-resource\"]",
+        "applyPolicies": "[\"All Users Policy\"]"
+      }
+    },
+    {
+      "name": "Quay List Permission",
+      "description": "",
+      "type": "resource",
+      "logic": "POSITIVE",
+      "decisionStrategy": "AFFIRMATIVE",
+      "config": {
+        "resources": "[\"quay-list-resource\"]",
+        "applyPolicies": "[\"All Users Policy\"]"
+      }
+    },
+    {
+      "name": "Company",
+      "description": "",
+      "type": "resource",
+      "logic": "POSITIVE",
+      "decisionStrategy": "AFFIRMATIVE",
+      "config": {
+        "resources": "[\"company-resource\"]",
+        "applyPolicies": "[\"Only Admin User Policy\"]"
+      }
+    },
+    {
+      "name": "Blacklist Permission",
+      "description": "",
+      "type": "resource",
+      "logic": "POSITIVE",
+      "decisionStrategy": "AFFIRMATIVE",
+      "config": {
+        "resources": "[\"blacklist-resource\"]",
+        "applyPolicies": "[\"Port Staff policy\"]"
+      }
+    },
+    {
+      "name": "Contact Us Permission",
+      "description": "",
+      "type": "resource",
+      "logic": "POSITIVE",
+      "decisionStrategy": "UNANIMOUS",
+      "config": {
+        "resources": "[\"contact-us-resource\"]",
+        "applyPolicies": "[\"All Users Policy\"]"
+      }
+    },
+    {
+      "name": "Notification",
+      "description": "",
+      "type": "resource",
+      "logic": "POSITIVE",
+      "decisionStrategy": "AFFIRMATIVE",
+      "config": {
+        "resources": "[\"notification-resource\"]",
+        "applyPolicies": "[\"All Users Policy\"]"
+      }
+    },
+    {
+      "name": "Account Edit",
+      "description": "",
+      "type": "scope",
+      "logic": "POSITIVE",
+      "decisionStrategy": "AFFIRMATIVE",
+      "config": {
+        "resources": "[\"account-resource\"]",
+        "scopes": "[\"PUT\"]",
+        "applyPolicies": "[\"All Users Policy\"]"
+      }
+    },
+    {
+      "name": "Cost Type Create And Disable",
+      "description": "",
+      "type": "scope",
+      "logic": "POSITIVE",
+      "decisionStrategy": "AFFIRMATIVE",
+      "config": {
+        "resources": "[\"cost-type-resource\"]",
+        "scopes": "[\"POST\"]",
+        "applyPolicies": "[\"Port Staff policy\"]"
+      }
+    },
+    {
+      "name": "Constants View",
+      "description": "",
+      "type": "resource",
+      "logic": "POSITIVE",
+      "decisionStrategy": "AFFIRMATIVE",
+      "config": {
+        "resources": "[\"constants-resource\"]",
+        "applyPolicies": "[\"All Users Policy\"]"
+      }
+    },
+    {
+      "name": "Static resource permission",
+      "description": "",
+      "type": "resource",
+      "logic": "POSITIVE",
+      "decisionStrategy": "AFFIRMATIVE",
+      "config": {
+        "defaultResourceType": "",
+        "resources": "[\"static-resource\"]",
+        "applyPolicies": "[\"All Users Policy\"]"
+      }
+    },
+    {
+      "name": "User Get",
+      "description": "",
+      "type": "scope",
+      "logic": "POSITIVE",
+      "decisionStrategy": "AFFIRMATIVE",
+      "config": {
+        "resources": "[\"user-resource\"]",
+        "scopes": "[\"GET\"]",
+        "applyPolicies": "[\"Only Port Coordinator Policy\",\"Only Admin User Policy\"]"
+      }
+    },
+    {
+      "name": "Noa Delete",
+      "description": "",
+      "type": "scope",
+      "logic": "POSITIVE",
+      "decisionStrategy": "AFFIRMATIVE",
+      "config": {
+        "resources": "[\"noa-resource\"]",
+        "scopes": "[\"DELETE\"]",
+        "applyPolicies": "[\"Port Staff policy\"]"
+      }
+    },
+    {
+      "name": "Ignorelist Permission",
+      "description": "",
+      "type": "resource",
+      "logic": "POSITIVE",
+      "decisionStrategy": "AFFIRMATIVE",
+      "config": {
+        "resources": "[\"ignorelist-resource\"]",
+        "applyPolicies": "[\"Port Staff policy\"]"
+      }
+    },
+    {
+      "name": "Multiple entry list Permission",
+      "description": "",
+      "type": "resource",
+      "logic": "POSITIVE",
+      "decisionStrategy": "AFFIRMATIVE",
+      "config": {
+        "resources": "[\"multiple-entry-list-resource\"]",
+        "applyPolicies": "[\"Port Staff policy\"]"
+      }
+    }
+  ],
+  "scopes": [
+    {
+      "name": "GET",
+      "iconUri": ""
+    },
+    {
+      "name": "PUT",
+      "iconUri": ""
+    },
+    {
+      "name": "POST",
+      "iconUri": ""
+    },
+    {
+      "name": "PATCH",
+      "iconUri": ""
+    },
+    {
+      "name": "DELETE",
+      "iconUri": ""
+    }
+  ],
+  "decisionStrategy": "UNANIMOUS"
+}

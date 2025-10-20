@@ -1,0 +1,28 @@
+================================================================================
+MAP IMAGE CREATION INSTRUCTIONS FOR neverland-port
+================================================================================
+
+FILE REQUIRED: map.png
+LOCATION: src\main\resources\map\neverland-port\map.png
+
+IMAGE SPECIFICATIONS:
+- Format: PNG
+- Background: Aerial/satellite view of a port
+
+
+IMPORTANT: ANNOTATIONS ARE EXAMPLES ONLY AND MUST BE UPDATED!
+
+The coordinates in annotations.json are PLACEHOLDER EXAMPLES and will NOT align
+correctly with any real map image. You MUST update annotations.json with real
+coordinates that match your actual map.png file.
+
+TO PROPERLY CONFIGURE:
+1. Create or obtain your map.png image first
+2. Use an annotation tool (like Annotorious) to manually draw polygons over 
+   each quay area on your actual map image
+3. Replace the contents of annotations.json with the real coordinates generated
+   by the annotation tool
+4. Ensure each polygon is labeled with the correct quay.
+
+
+

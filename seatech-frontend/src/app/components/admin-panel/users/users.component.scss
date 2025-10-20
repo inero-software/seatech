@@ -1,0 +1,40 @@
+tr.disabled {
+    background-color: var(--grayed-out-color);
+}
+
+.action-col {
+    min-width: 8em;
+}
+
+p-dialog::ng-deep .p-dialog-content {
+    overflow: visible; // don't clip dropdowns
+}
+
+.modal-field {
+    min-width: 30em;
+    margin: 1em 0;
+    display: flex;
+    gap: 3px;
+    flex-direction: column;
+    padding: 0 1em;
+
+
+    ::ng-deep {
+        .p-inputtext,
+        .p-dropdown,
+        .p-multiselect-label-container {
+            min-width: 30em;
+        }
+    }
+}
+
+.modal-buttons {
+    display: flex;
+    justify-content: end;
+    gap: 1em;
+}
+
+:host ::ng-deep .p-datatable .p-datatable-loading-overlay {
+    background: transparent;
+    margin-top: 3rem;
+}

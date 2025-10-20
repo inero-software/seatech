@@ -1,0 +1,204 @@
+<div *transloco="let t; prefix: 'pricing'">
+    <div class="center">
+        <p-selectButton 
+            [options]="[{value: false, label: t('perEntry')}, {value: true, label: t('perNoa')}]"
+            [(ngModel)]="rules().perNoa"
+            (ngModelChange)="emitChange()"
+            [ngModelOptions]="{standalone: true}"
+            [unselectable]="false"
+            [allowEmpty]="false"
+            optionLabel="label"
+            optionValue="value"
+            class="select-button"
+        ></p-selectButton>
+    </div>
+
+    <div class="center">
+        <p-selectButton 
+            [options]="[{value: false, label: t('allConditions')}, {value: true, label: t('anyCondition')}]"
+            [(ngModel)]="rules().anyCondition"
+            (ngModelChange)="emitChange()"
+            [ngModelOptions]="{standalone: true}"
+            [unselectable]="false"
+            [allowEmpty]="false"
+            optionLabel="label"
+            optionValue="value"
+            class="select-button"
+        ></p-selectButton>
+    </div>
+    
+    <p-table [value]="rules().conditions" class="shipping-due-rules-table">
+        <ng-template pTemplate="caption">
+            <div class="table-caption">
+                <span [pTooltip]="rules().anyCondition ? t('anyConditionTooltip') : t('allConditionsTooltip')">
+                    {{ t('conditions') }}
+                </span>
+            </div>
+        </ng-template>
+        <ng-template pTemplate="header">
+            <tr>
+                <th>{{t('value')}}</th>
+                <th>{{t('condition')}}</th>
+                <th>{{t('comparedTo')}}</th>
+                <th></th>
+            </tr>
+        </ng-template>
+        <ng-template pTemplate="emptymessage">
+            <tr>
+                <td colspan="4" class="empty-message">{{t('noConditions')}}</td>
+            </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-condition let-rowIndex="rowIndex">
+            <tr>
+                <td>
+                    <p-dropdown 
+                        [options]="ALL_SHIPPING_DUE_RULES_VALUE_TO_CHECK"
+                        [(ngModel)]="condition.valueToCheck"
+                        (ngModelChange)="valueToCheckChanged(condition)"
+                        [ngModelOptions]="{standalone: true}"
+                        appendTo="body"
+                    >
+                        <ng-template pTemplate="selectedItem" let-item>
+                            {{ t('conditionValue.' + item) }}
+                        </ng-template>
+                        <ng-template pTemplate="item" let-item>
+                            {{ t('conditionValue.' + item) }}
+                        </ng-template>
+                    </p-dropdown>
+                </td>
+                <td>
+                    @if (condition.valueToCheck == 'SHIP_TYPE') {
+                        {{ t('conditionOperation.' + condition.operation) }}
+                    }
+                    @else {
+                        <p-dropdown 
+                            [options]="ALL_SHIPPING_DUE_RULES_OPERATIONS"
+                            [(ngModel)]="condition.operation"
+                            (ngModelChange)="emitChange()"
+                            [ngModelOptions]="{standalone: true}"
+                            appendTo="body"
+                        >
+                            <ng-template pTemplate="selectedItem" let-item>
+                                {{ t('conditionOperation.' + item) }}
+                            </ng-template>
+                            <ng-template pTemplate="item" let-item>
+                                {{ t('conditionOperation.' + item) }}
+                            </ng-template>
+                        </p-dropdown>
+                    }
+                </td>
+                <td>
+                    @if (condition.valueToCheck == 'SHIP_TYPE') {
+                        <p-dropdown 
+                            [options]="ALL_SHIP_TYPES"
+                            [(ngModel)]="condition.strValueToCompare"
+                            (ngModelChange)="emitChange()"
+                            [ngModelOptions]="{standalone: true}"
+                            appendTo="body"
+                        >
+                            <ng-template pTemplate="selectedItem" let-item>
+                                {{ ('shipType.' + item) | transloco }}
+                            </ng-template>
+                            <ng-template pTemplate="item" let-item>
+                                {{ ('shipType.' + item) | transloco }}
+                            </ng-template>
+                        </p-dropdown>
+                    }
+                    @else {
+                        <p-inputNumber 
+                            [(ngModel)]="condition.numValueToCompare"
+                            (ngModelChange)="emitChange()"
+                            [ngModelOptions]="{standalone: true}"
+                            [minFractionDigits]="0"
+                            [maxFractionDigits]="0"
+                            [showButtons]="false"
+                        />
+                    }
+                </td>
+                <td>
+                    <i class="pi pi-times cancel-icon action-icon" (click)="removeRuleCondition(rowIndex)"></i>
+                </td>
+            </tr>
+        </ng-template>
+        <ng-template pTemplate="footer">
+            <tr>
+                <td colspan="4">
+                    <p-button [label]="t('addCondition')" (onClick)="addRuleCondition()"/>
+                </td>
+            </tr>
+        </ng-template>
+    </p-table>
+    
+    <p-table [value]="rules().multipliers" class="shipping-due-rules-table">
+        <ng-template pTemplate="caption">
+            <div class="table-caption">
+                <span [pTooltip]="t('multipliersTooltip')">
+                    {{ t('multipliers') }}
+                </span>
+            </div>
+        </ng-template>
+        <ng-template pTemplate="header">
+            <tr>
+                <th [pTooltip]="t('multiplierValueTooltip')">{{t('value')}}</th>
+                <th [pTooltip]="t('multiplierOffsetTooltip')">{{t('offset')}}</th>
+                <th [pTooltip]="t('multiplierMinimumTooltip')">{{t('minimum')}}</th>
+                <th></th>
+            </tr>
+        </ng-template>
+        <ng-template pTemplate="emptymessage">
+            <tr>
+                <td colspan="4" class="empty-message">{{t('noMultipliers')}}</td>
+            </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-multiplier let-rowIndex="rowIndex">
+            <tr>
+                <td>
+                    <p-dropdown 
+                        [options]="ALL_SHIPPING_DUE_RULES_VALUE_TO_MULTIPLY"
+                        [(ngModel)]="multiplier.valueToMultiplyBy"
+                        (ngModelChange)="emitChange()"
+                        [ngModelOptions]="{standalone: true}"
+                        appendTo="body"
+                    >
+                        <ng-template pTemplate="selectedItem" let-item>
+                            {{ t('multiplierValue.' + item) }}
+                        </ng-template>
+                        <ng-template pTemplate="item" let-item>
+                            {{ t('multiplierValue.' + item) }}
+                        </ng-template>
+                    </p-dropdown>
+                </td>
+                <td>
+                    <p-inputNumber 
+                        [(ngModel)]="multiplier.valueOffset"
+                        (ngModelChange)="emitChange()"
+                        [ngModelOptions]="{standalone: true}"
+                        [minFractionDigits]="0"
+                        [maxFractionDigits]="0"
+                        [showButtons]="false"
+                    />
+                </td>
+                <td>
+                    <p-inputNumber 
+                        [(ngModel)]="multiplier.valueMinimum"
+                        (ngModelChange)="emitChange()"
+                        [ngModelOptions]="{standalone: true}"
+                        [minFractionDigits]="0"
+                        [maxFractionDigits]="0"
+                        [showButtons]="false"
+                    />
+                </td>
+                <td>
+                    <i class="pi pi-times cancel-icon action-icon" (click)="removeRuleMultiplier(rowIndex)"></i>
+                </td>
+            </tr>
+        </ng-template>
+        <ng-template pTemplate="footer">
+            <tr>
+                <td colspan="4">
+                    <p-button [label]="t('addMultiplier')" (onClick)="addRuleMultiplier()"/>
+                </td>
+            </tr>
+        </ng-template>
+    </p-table>
+</div>

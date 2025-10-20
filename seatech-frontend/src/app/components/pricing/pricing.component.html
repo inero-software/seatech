@@ -1,0 +1,541 @@
+<app-layout-with-header *transloco="let t; prefix: 'pricing'">
+	<p-toast></p-toast>
+    <p-confirmDialog></p-confirmDialog>
+
+    <p-dialog [(visible)]="cancelDialogVisible" [header]="t('cancelConfirmation')" [modal]="true" [draggable]="false">
+        <ng-template pTemplate="footer">
+            <p-button
+                [label]="'yes' | transloco"
+                [outlined]="true"
+                severity="secondary"
+                (click)="cancelEdits()"
+              />
+            <p-button
+                [label]="'no' | transloco"
+                [text]="true"
+                severity="secondary"
+                (click)="hideCancelDialog()" />
+        </ng-template>
+    </p-dialog>
+
+    <p-dialog [(visible)]="saveDialogVisible" [header]="t('saveHeader')" [modal]="true" [draggable]="false">
+        <ng-template pTemplate="content">
+            <p>{{ t('saveDisclaimer') }}</p>
+            <ul>
+                @for(row of onlyEdited(); track row.cost.bid) {
+                    <li>
+                        <b>{{row.cost.name}}</b>
+                        <ul>
+                            @if(quaysChanged(row)) {
+                                <li>{{ t('quays') }}: {{quayNames(row.cost.quayBids)}} -> {{quayNames(row.edit!.quays)}}</li>
+                            }
+                            @if(priceChanged(row)) {
+                                <li>{{ t('price') }}: {{row.cost.currency}} {{row.cost.price}} -> {{row.cost.currency}} {{row.edit?.price}} ({{row.edit?.date | date: 'dd/MM/yyyy'}})</li>
+                            }
+                            @if(intervalsChanged(row)) {
+                                <li>
+                                    <div class="horizontal-changes-li">
+                                        <div>{{t('intervals')}}</div>
+                                        <div>
+                                            @if (row.cost.intervals) {
+                                                <app-compact-intervals-table
+                                                    [intervals]="row.cost.intervals"
+                                                    [intervalsNoaField]="row.cost.intervalsNoaField!"
+                                                    [defaultPrice]="row.cost.price"
+                                                ></app-compact-intervals-table>
+                                            }
+                                            @else {
+                                                {{ t('noIntervals') }}
+                                            }
+                                        </div>
+                                        <div>-></div>
+                                        <div>
+                                            @if (row.edit?.intervals) {
+                                                <app-compact-intervals-table
+                                                    [intervals]="row.edit!.intervals!"
+                                                    [intervalsNoaField]="row.cost.intervalsNoaField!"
+                                                    [defaultPrice]="row.cost.price"
+                                                ></app-compact-intervals-table>
+                                            }
+                                            @else {
+                                                {{ t('noIntervals') }}
+                                            }
+                                        </div>
+                                        <div>
+                                            ({{row.edit?.date | date: 'dd/MM/yyyy'}})
+                                        </div>
+                                    </div>
+                                </li>
+                            }
+                            @if (perNoaChanged(row)) {
+                                <li>
+                                    {{ t('chargedPer') }}: 
+                                    @if (row.cost.shippingDueRules?.perNoa === true) {
+                                        {{ t('perNoa') }}
+                                    }
+                                    @else if (row.cost.shippingDueRules?.perNoa === false) {
+                                        {{ t('perEntry') }}
+                                    }
+                                    @else {
+                                        -
+                                    }
+                                    ->
+                                    @if (row.edit?.rules?.perNoa === true) {
+                                        {{ t('perNoa') }}
+                                    }
+                                    @else if (row.edit?.rules?.perNoa === false) {
+                                        {{ t('perEntry') }}
+                                    }
+                                    @else {
+                                        -
+                                    }
+                                </li>
+                            }
+                            @if (conditionsChanged(row)) {
+                                <li>
+                                    {{ t('conditions') }}: 
+                                    {{ describeConditions(row.cost.shippingDueRules) }}
+                                    ->
+                                    {{ describeConditions(row.edit!.rules!) }}
+                                </li>
+                            }
+                            @if (multipliersChanged(row)) {
+                                <li>
+                                    {{ t('multipliers') }}: 
+                                    {{ describeMultipliers(row.cost.shippingDueRules) }}
+                                    ->
+                                    {{ describeMultipliers(row.edit!.rules!) }}
+                                </li>
+                            }
+                        </ul>
+                    </li>
+                }
+            </ul>
+        </ng-template>
+
+        <ng-template pTemplate="footer">
+            <p-button
+                [label]="'save' | transloco"
+                [outlined]="true"
+                severity="secondary"
+                (click)="saveEdits()"
+                [loading]="saving()"
+                [disabled]="saving()"
+              />
+            <p-button
+                [label]="'cancel' | transloco"
+                [text]="true"
+                severity="secondary"
+                (click)="hideSaveDialog()" />
+        </ng-template>
+    </p-dialog>
+
+    <p-dialog [(visible)]="translateDialogVisible" [header]="t('translationHeader')" [modal]="true" [draggable]="false">
+        <ng-template pTemplate="content">
+            @for(translation of translateData?.translations; track translation.locale) {
+                <div class="translation-segment">
+                    <h2>{{ translation.locale }}</h2>
+                    <h3>{{ t('name') }}</h3>
+                    <textarea pInputTextarea [(ngModel)]="translation.name" [class.ng-invalid]="translation.name.length == 0"></textarea>
+
+                    <h3>{{ t('description') }}</h3>
+                    <textarea pInputTextarea [(ngModel)]="translation.description" [class.ng-invalid]="translation.description.length == 0"></textarea>
+                </div>
+            }
+        </ng-template>
+
+        <ng-template pTemplate="footer">
+            <p-button
+                [label]="'save' | transloco"
+                [outlined]="true"
+                severity="secondary"
+                [loading]="translateLoading()"
+                [disabled]="translateLoading()"
+                (click)="saveTranslations()"
+              />
+            <p-button
+                [label]="'cancel' | transloco"
+                [text]="true"
+                severity="secondary"
+                [loading]="translateLoading()"
+                [disabled]="translateLoading()"
+                (click)="hideTranslateDialog()" />
+        </ng-template>
+    </p-dialog>
+
+    <p-dialog [(visible)]="createDialogVisible" [header]="t('createHeader')" [modal]="true" [draggable]="false">
+        <ng-template pTemplate="content">
+            <form [formGroup]="createForm!">
+                <div class="create-field">
+                    <label>{{ t('intervalsNoaField') }}</label>
+                    <p-dropdown 
+                        formControlName="intervalsNoaField"
+                        [options]="ALL_INTERVAL_NOA_FIELDS"
+                        [showClear]="true"
+                        [placeholder]="t('noIntervalSelected')"
+                        class="interval-field-input"
+                    >
+                        <ng-template let-option pTemplate="selectedItem">
+                            <span>{{ ('intervalNoaFields.' + option) | transloco }}</span>
+                        </ng-template>
+                        <ng-template let-option pTemplate="option">
+                            <span>{{ ('intervalNoaFields.' + option) | transloco }}</span>
+                        </ng-template>
+                    </p-dropdown>
+                </div>
+
+                @if (shouldShowIntervalsTable()) {
+                    <app-intervals-table [(intervals)]="createFormIntervals" (intervalsValid)="this.createFormIntervalsValid.set($event)"/>
+                }
+    
+                <div class="create-field">
+                    <label>{{ shouldShowIntervalsTable() ? t('defaultPrice') : t('price') }}</label>
+                    <p-inputNumber 
+                        formControlName="price"
+                        [minFractionDigits]="2"
+                        [maxFractionDigits]="2"
+                        [showButtons]="false"
+                        [min]="0"
+                        class="input"
+                        inputStyleClass="input"/>
+                </div>
+    
+                @if (selectedTab() !== 'SHIPPING_DUE') {
+                    <div class="create-field">
+                        <label>{{ t('quays') }}</label>
+                        <p-multiSelect 
+                            formControlName="quays"
+                            [options]="quays()"
+                            optionLabel="name"
+                            optionValue="bid"
+                            [filter]="false"
+                            [maxSelectedLabels]="7"
+                            class="input"
+                            styleClass="quay-input input">
+                        </p-multiSelect>
+                    </div>
+                }
+    
+                <div class="create-field">
+                    <label>{{ t('unit') }}</label>
+                    <input 
+                        formControlName="unit"
+                        type="text" 
+                        pInputText 
+                        class="input"/>
+                    
+                    <div class="error">
+                        @if (createForm?.get('unit')?.invalid && createForm?.get('unit')?.touched) {
+                            {{ t(selectedTab() == 'SHIPPING_DUE' ? 'invalidCurrency' : 'invalidUnits') }}
+                        }
+                    </div>
+                </div>
+                @for (unit of inputtedUnits(true); track unit.name) {
+                    <div class="create-field">
+                        <label>{{ t('decimalPlaces') }} ({{ unit.name }})</label>
+                        <p-inputNumber
+                            [min]="0"
+                            [max]="10"
+                            [formControlName]="'decimal_' + unit.name"
+                            class="input"
+                            inputStyleClass="input"
+                            [pTooltip]="t('decimalPlacesTooltip')"
+                        />
+                    </div>
+                    <div class="create-field">
+                        <label>{{ t('stepSize') }} ({{ unit.name }})</label>
+                        <p-inputNumber
+                            [min]="0"
+                            [max]="10"
+                            [maxFractionDigits]="10"
+                            [formControlName]="'step_' + unit.name"
+                            class="input"
+                            inputStyleClass="input"
+                            [pTooltip]="t('stepSizeTooltip')"
+                        />
+                    </div>
+                }
+                @if (selectedTab() === 'SHIPPING_DUE') {
+                    <app-shipping-due-rules-editor [(rules)]="createFormShippingDueRules"/>
+                }
+                @for(locale of getLocales(); track locale) {
+                    <div class="create-field">
+                        <h3>{{ locale }}</h3>
+                        <label>{{ t('name') }}</label>
+                        <textarea 
+                            [formControlName]="locale + 'Name'"
+                            pInputTextarea 
+                            class="input">
+                        </textarea>
+                    </div>
+    
+                    <div class="create-field">
+                        <label>{{ t('description') }}</label>
+                        <textarea 
+                            [formControlName]="locale + 'Description'"
+                            pInputTextarea 
+                            class="input">
+                        </textarea>
+                    </div>
+                }
+            </form>
+        </ng-template>
+
+        <ng-template pTemplate="footer">
+            <p-button
+                [label]="'save' | transloco"
+                [outlined]="true"
+                severity="secondary"
+                [loading]="saving()"
+                [disabled]="saving() || createForm?.invalid || (shouldShowIntervalsTable() && !createFormIntervalsValid())"
+                (click)="createCostType()"
+              />
+            <p-button
+                [label]="'cancel' | transloco"
+                [text]="true"
+                severity="secondary"
+                [loading]="saving()"
+                [disabled]="saving()"
+                (click)="hideCreateDialog()" />
+        </ng-template>
+    </p-dialog>
+
+    <p-dialog [(visible)]="editIntervalsDialogVisible" [header]="t('editIntervalsHeader', {name: editIntervalsRow()?.cost?.name})" [modal]="true" [draggable]="false">
+        <ng-template pTemplate="content">
+            <app-intervals-table [(intervals)]="editIntervalsRow()!.edit!.intervals!" (intervalsValid)="editIntervalsRow()!.edit!.intervalsValid = $event"/>
+        </ng-template>
+        <ng-template pTemplate="footer">
+            <p-button
+                [label]="'ok' | transloco"
+                [disabled]="!editIntervalsRow()!.edit!.intervalsValid"
+                (click)="editIntervalsDialogVisible.set(false)"
+              />
+        </ng-template>
+    </p-dialog>
+
+    <p-dialog [(visible)]="editRulesDialogVisible" [header]="t('editRulesHeader', {name: editRulesRow()?.cost?.name})" [modal]="true" [draggable]="false">
+        <ng-template pTemplate="content">
+            <app-shipping-due-rules-editor [(rules)]="editRulesRow()!.edit!.rules!"/>
+        </ng-template>
+        <ng-template pTemplate="footer">
+            <p-button
+                [label]="'ok' | transloco"
+                (click)="editRulesDialogVisible.set(false)"
+              />
+        </ng-template>
+    </p-dialog>
+
+    <div class="container">
+        <div class="type-choice">
+            <p-selectButton 
+                [options]="availableTabs" 
+                [(ngModel)]="selectedTab"
+                [unselectable]="true"
+                (onChange)="changeTab()"
+            >
+                <ng-template let-item pTemplate="item">
+                    <span style="font-weight: bold;">{{ t(item) }}</span>
+                </ng-template>
+            </p-selectButton>
+        </div>
+
+        <p-table [value]="rows()" [loading]="loadingRows()" styleClass="table p-datatable-striped" [scrollable]="true" scrollHeight="flex" class="table" (onRowReorder)="onRowsReordered($event)">
+            @let shippingDuesTab = selectedTab() === 'SHIPPING_DUE';
+            <ng-template pTemplate="header">
+                <tr>
+                    <th></th> <!-- For reorder handles -->
+                    <th class="name-col">{{ t('name') }}</th>
+                    <th class="translation-edit-col"></th>
+                    @if (!shippingDuesTab) {
+                        <th class="quays-col">{{ t('quays') }}</th>
+                    }
+                    <th class="price-col">{{ t('price') }}</th>
+                    <th class="unit-col">{{ t('unit') }}</th>
+                    @if (shippingDuesTab) {
+                        <th class="charged-per-col">{{ t('chargedPer') }}</th>
+                        <th class="conditions-col">{{ t('conditions') }}</th>
+                        <th class="multipliers-col">{{ t('multipliers') }}</th>
+                    }
+                    <th class="edit-col"></th>
+
+                    @if (!shippingDuesTab) {
+                        <th class="new-quays-col">{{ t('newQuays') }}</th>
+                    }
+                    <th class="new-price-col">{{ t('newPrice') }}</th>
+                    <th class="date-col">{{ t('effectiveDate') }}</th>
+                    @if (shippingDuesTab) {
+                        <th class="new-charged-per-col">{{ t('newChargedPer') }}</th>
+                        <th class="new-conditions-col">{{ t('newConditions') }}</th>
+                        <th class="new-multipliers-col">{{ t('newMultipliers') }}</th>
+                    }
+                    <th class="cancel-col"></th>
+                </tr>
+            </ng-template>
+            <ng-template pTemplate="body" let-row let-index="rowIndex">
+                @let edit = row.edit;
+                @let cost = row.cost;
+                <tr [class]="{editing: edit !== undefined, planned: cost.plannedPriceUpdate !== null, disabled: cost.disabled}"
+                    [pReorderableRow]="index">
+                    <td>
+                        <span *ngIf="!cost.disabled" class="pi pi-bars" pReorderableRowHandle></span>
+                    </td>
+                    <td class="name-col" [pTooltip]="cost.description" showDelay="300">{{cost.name}}</td>
+                    <td class="translation-edit-col">
+                        <i *ngIf="!cost.disabled" class="pi pi-pen-to-square translate-icon action-icon" (click)="showTranslationDialog(cost)"></i>
+                    </td>
+                    @if(!shippingDuesTab) {
+                        <td class="quays-col">{{quayNames(cost.quayBids)}}</td>
+                    }
+                    <td class="price-col">
+                        @if (cost.intervalsNoaField) {
+                            <app-compact-intervals-table
+                                [intervals]="cost.intervals"
+                                [intervalsNoaField]="cost.intervalsNoaField"
+                                [defaultPrice]="cost.price"
+                            />
+                        }
+                        @else {
+                            {{cost.price}}
+                        }
+                    </td>
+                    <td class="unit-col">{{cost.unit}}</td>
+                    @if (shippingDuesTab) {
+                        <td class="charged-per-col">
+                            @if (cost.shippingDueRules?.perNoa === true) {
+                                {{t('perNoa')}}
+                            }
+                            @else if (cost.shippingDueRules?.perNoa === false) {
+                                {{t('perEntry')}}
+                            }
+                        </td>
+                        <td class="conditions-col">
+                            {{ describeConditions(cost.shippingDueRules) }}
+                        </td>
+                        <td class="multipliers-col">
+                            {{ describeMultipliers(cost.shippingDueRules) }}
+                        </td>
+                    }
+                    <td class="edit-col">
+                        @if(edit === undefined && !cost.disabled) {
+                            <i class="pi pi-pen-to-square edit-icon action-icon" (click)="addEdit(row)"></i>
+                            <i class="pi pi-ban disable-icon action-icon" (click)="showDisableCostTypeConfirmation(cost)"></i>
+                        }
+                    </td>
+
+                    @if(edit) {
+                        @if(!shippingDuesTab) {
+                            <td class="new-quays-col">
+                                <p-multiSelect 
+                                    [options]="quays()"
+                                    optionLabel="name"
+                                    optionValue="bid"
+                                    [filter]="false"
+                                    [(ngModel)]="edit.quays"
+                                    [maxSelectedLabels]="7"
+                                    class="input"
+                                    styleClass="quay-input">
+                                </p-multiSelect>
+                            </td>
+                        }
+                        <td class="new-price-col">
+                            @if (cost.intervalsNoaField) {
+                                <div class="horizontal-flex-td">
+                                    <app-compact-intervals-table
+                                        [intervals]="edit.intervals"
+                                        [intervalsNoaField]="cost.intervalsNoaField"
+                                        [defaultPrice]="edit.price"
+                                        [invalid]="!edit.intervalsValid"
+                                    />
+                                    <i class="pi pi-pen-to-square edit-icon action-icon" (click)="editIntervals(row)"></i>
+                                </div>
+                            }
+                            @else {
+                                <p-inputNumber 
+                                    [(ngModel)]="edit.price"
+                                    [min]="0"
+                                    [minFractionDigits]="2"
+                                    [maxFractionDigits]="2"
+                                    [showButtons]="false"
+                                    class="input"
+                                    inputStyleClass="price-input">
+                                </p-inputNumber>
+                            }
+                        </td>
+                        <td class="date-col">
+                            <p-calendar [(ngModel)]="edit.date" class="input" dateFormat="dd/mm/yy" [minDate]="minDate" [readonlyInput]="true"></p-calendar>
+                        </td>
+                        @if (shippingDuesTab) {
+                            <td class="new-charged-per-col">
+                                @if (edit.rules?.perNoa === true) {
+                                    {{t('perNoa')}}
+                                }
+                                @else if (edit.rules?.perNoa === false) {
+                                    {{t('perEntry')}}
+                                }
+                            </td>
+                            <td class="new-conditions-col">
+                                {{ describeConditions(edit.rules) }}
+                            </td>
+                            <td class="new-multipliers-col">
+                                <div class="horizontal-flex-td">
+                                    {{ describeMultipliers(edit.rules) }}
+                                    <i class="pi pi-pen-to-square edit-icon action-icon" (click)="editRules(row)"></i>
+                                </div>
+                            </td>
+                        }
+                        <td class="cancel-col">
+                            <i class="pi pi-times cancel-icon action-icon" (click)="cancelEdit(row)"></i>
+                        </td>
+                    }
+                    @else if(cost.plannedPriceUpdate !== null) {
+                        @if(!shippingDuesTab) {
+                            <td class="new-quays-col"></td>
+                        }
+                        <td class="new-price-col">
+                            @if (cost.intervalsNoaField) {
+                                <app-compact-intervals-table
+                                    [intervals]="cost.plannedPriceUpdate.intervals"
+                                    [intervalsNoaField]="cost.intervalsNoaField"
+                                    [defaultPrice]="cost.plannedPriceUpdate.price"
+                                />
+                            }
+                            @else {
+                                {{cost.plannedPriceUpdate.price}}
+                            }
+                        </td>
+                        <td class="date-col">
+                            {{cost.plannedPriceUpdate.date | date: 'dd/MM/yyyy'}}
+                        </td>
+                        @if (shippingDuesTab) {
+                            <td class="new-charged-per-col"></td>
+                            <td class="new-conditions-col"></td>
+                            <td class="new-multipliers-col"></td>
+                        }
+                        <td class="cancel-col"></td>
+                    }
+                    @else {
+                        @if(!shippingDuesTab) {
+                            <td class="new-quays-col"></td>
+                        }
+                        <td class="new-price-col"></td>
+                        <td class="date-col"></td>
+                        @if (shippingDuesTab) {
+                            <td class="new-charged-per-col"></td>
+                            <td class="new-conditions-col"></td>
+                            <td class="new-multipliers-col"></td>
+                        }
+                        <td class="cancel-col"></td>
+                    }
+                </tr>
+            </ng-template>
+        </p-table>
+        <div class="actions-bar">
+            <button pButton type="button" (click)="toggleShowDisabled()" [label]="t(showDisabled() ? 'hideDisabled' : 'showDisabled')" [disabled]="loadingRows()" [outlined]="true"></button>
+            <button pButton type="button" (click)="showCreateDialog()" [label]="t('create')"></button>
+            @if(onlyEditing().length > 0) {
+                <button pButton type="button" (click)="showSaveDialog()" [label]="t('saveChanges')" [disabled]="onlyEdited().length == 0 || anyEditInvalid()"></button>
+                <button pButton type="button" (click)="showCancelDialog()" [label]="t('cancelChanges')" [outlined]="true"></button>
+            }
+        </div>
+    </div>
+</app-layout-with-header>

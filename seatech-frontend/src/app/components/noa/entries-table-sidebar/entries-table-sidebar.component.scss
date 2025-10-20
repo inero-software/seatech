@@ -1,0 +1,23 @@
+p-sidebar::ng-deep .p-sidebar {
+    width: 30vw;
+    min-width: 30rem;
+}
+
+.invalid-entry-marker {
+    color: red;
+    font-weight: bold;
+    font-size: 1.3rem;
+}
+
+.overlapping td.timeCol {
+    color: red;
+}
+
+td {
+    white-space: nowrap;
+}
+
+p-card {
+    padding: 0;
+    margin: 1em;
+}

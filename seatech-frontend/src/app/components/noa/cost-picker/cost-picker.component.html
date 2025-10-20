@@ -1,0 +1,95 @@
+<div class="wrapper" *transloco="let t; prefix: 'noa.costPicker'">
+    <p-listbox
+      optionLabel="provision.costType.name"
+      [disabled]="disabled() || editAmountsOnly()"
+      [options]="availableWrapper()"
+      optionDisabled="disabled"
+      optionValue="provision"
+      [ngModel]="selected()"
+      (ngModelChange)="selectProvisions($event)"
+      [multiple]="true"
+      [filter]="true"
+      [filterPlaceHolder]="t('filter')"
+      [listStyle]="{ height: '30rem', maxHeight: '30rem' }"
+      class="list"
+    >
+      <ng-template pTemplate="header">
+        <div class="list-header">{{availableHeader()}}</div>
+      </ng-template>
+      <ng-template let-wrapper pTemplate="item" class="item">
+        @let item = wrapper.provision;
+        <div [pTooltip]="tooltipText(item)" showDelay="300">
+          <b>{{item.costType.name}}</b>
+          <br>
+          {{costTypePriceForShip(item.costType)}} {{item.costType.unit}}
+          @if (item.costType.plannedPriceUpdate) {
+            <i class="pi pi-exclamation-circle price-update-icon"></i>
+          }
+        </div>
+      </ng-template>
+    </p-listbox>
+
+    <p-listbox
+      [disabled]="disabled()"
+      [emptyMessage]="emptyMessage()"
+      [readonly]="true"
+      [options]="selected()"
+      optionLabel="costType.name"
+      [listStyle]="{ height: '32.5rem', maxHeight: '32.5rem' }"
+      class="list selected-list"
+    >
+    <ng-template pTemplate="header">
+      <div class="list-header">{{selectedHeader()}}</div>
+    </ng-template>
+      <ng-template let-item pTemplate="item" class="item">
+        @let managed = isManaged(item);
+
+        <div [pTooltip]="tooltipText(item)" showDelay="300">
+          <div class="item-header">
+            <b>{{item.costType.name}}</b>
+            <i
+              class="pi pi-times remove-icon"
+              [class.enabled]="!editAmountsOnly() && !disabled() && !managed"
+              (click)="removeItem(item)"
+            ></i>
+          </div>
+          {{costTypePriceForShip(item.costType)}} {{item.costType.unit}}
+          @if (item.costType.plannedPriceUpdate) {
+            <i class="pi pi-exclamation-circle price-update-icon"></i>
+          }
+          @else if (managed) {
+            <i class="pi pi-info-circle auto-managed-icon"></i>
+          }
+
+          <br>
+          <div class="quantity-inputs">
+            @for (quantity of item.quantities; track $index) {
+              <div class="quantity-input-wrapper">
+                <p-inputNumber
+                  [min]="item.costType.units[$index]?.decimalPlaces > 0 ? 0.25 : 1"
+                  [disabled]="disabled() || managed"
+                  [ngModelOptions]="{standalone: true}"
+                  [(ngModel)]="item.quantities[$index]"
+                  (onKeyDown)="onInputKeyDown($event)"
+                  (onBlur)="item.quantities[$index] = NoaComponent.validateStep(item.quantities[$index], item.costType.units[$index]?.stepSize)"
+                  [maxFractionDigits]="item.costType.units[$index]?.decimalPlaces"
+                  class="quantity-input"
+                >
+                </p-inputNumber>
+
+                @if(item.costType.units.length > 0) {
+                  <span>
+                    {{item.costType.units[$index].name}}
+                  </span>
+                }
+              </div>
+            }
+          </div>
+
+          <div class="calculated-price">
+            {{provisionPriceForShip(item) | currency: item.costType.currency: '' }} {{item.costType.currency}}
+          </div>
+        </div>
+      </ng-template>
+    </p-listbox>
+  </div>

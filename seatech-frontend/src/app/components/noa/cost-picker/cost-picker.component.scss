@@ -1,0 +1,108 @@
+.wrapper {
+    display: flex;
+    gap: 1em;
+}
+
+.list::ng-deep {
+    flex: 1;
+
+    .p-listbox-filter-container, .p-listbox-header {
+        padding: 0;
+    }
+
+    .p-listbox-filter-container {
+        height: 2.5em;
+    }
+
+    .p-listbox-filter {
+        padding: 0.75em;
+        height: 2.5em;
+    }
+
+    li.p-element {
+        border-bottom: 1px solid var(--grayed-out-color);
+    }
+    
+    li.p-element:first-child {
+        border-top: 1px solid var(--grayed-out-color);
+    }
+
+    .p-element {
+        width: 100%;
+    }
+}
+
+.list-header {
+    padding: 1em;
+    font-weight: bold;
+}
+
+.price-update-icon {
+    color: red;
+}
+.auto-managed-icon {
+    color: var(--highlight-color);
+}
+
+.item-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.remove-icon {
+    padding: 0.2em;
+    border-radius: 50%;
+    transition: color 0.2s;
+    opacity: 0.5;
+}
+
+.remove-icon.enabled {
+    cursor: pointer;
+    opacity: 1;
+}
+
+.remove-icon.enabled:hover {
+    color: black;
+}
+
+.quantity-inputs {
+    display: flex;
+    align-items: stretch;
+    gap: 0.25em;
+}
+
+.quantity-input-wrapper {
+    position: relative;
+    flex: 1;
+    display: flex;
+    margin-top: 1em;
+}
+.quantity-input-wrapper span {
+    display: block;
+    position: absolute;
+    right: 0.5em;
+    top: 0.4em;
+    opacity: 0.5;
+}
+
+.quantity-input::ng-deep {
+    flex: 1;
+    min-width: 5em;
+    
+    .p-inputtext {
+        padding: 0.5em;
+        height: 2em;
+    }
+}
+
+.calculated-price {
+    text-align: right;
+    margin-top: 0.75em;
+    font-weight: bold;
+    color: var(--highlight-color);
+}
+
+.selected-list::ng-deep .p-listbox-item {
+    cursor: default;
+}

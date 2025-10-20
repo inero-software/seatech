@@ -1,0 +1,114 @@
+#navbar {
+  display: flex;
+  background-color: var(--primary-color);
+  color: white;
+  padding: 0.5rem 1rem;
+  align-items: center;
+  border-radius: 0 0 15px 15px;
+}
+
+.role {
+  font-size: 1rem;
+}
+
+.other-roles {
+  cursor: pointer;
+  margin-left: 0.5rem;
+  font-size: small;
+}
+
+.logo {
+  height: 3rem;
+}
+
+.nav-button {
+  position: relative;
+  padding: 20px;
+  cursor: pointer;
+}
+
+.nav-button i {
+  font-size: 1.5rem;
+}
+
+.nav-button:hover i {
+  text-shadow: 0 0 10px white;
+  transition: text-shadow 0.2s;
+}
+
+.notification-badge {
+  background-color: red;
+  color: white;
+  border-radius: 50%;
+  padding: 0.2em 0.5em;
+  font-size: 0.8em;
+  position: absolute;
+  top: 5px;
+  right: 5px;
+}
+
+@media only screen and (max-width: 768px) {
+  .logo {
+    height: 3.5rem;
+  }
+
+  .nav-button i {
+    font-size: 1.5rem;
+  }
+
+  .role {
+    display: none;
+  }
+}
+
+@media only screen and (max-width: 425px) {
+  .mobile-invisible {
+    display: none;
+  }
+}
+
+@media only screen and (max-width: 600px) {
+  .logo {
+    height: 2.5rem;
+  }
+
+  .nav-button i {
+    font-size: 1rem;
+  }
+
+  .nav-button {
+    padding: 15px;
+  }
+}
+
+.state {
+  font-weight: bold;
+}
+
+.important-notification {
+  max-width: 15rem;
+}
+
+.notification-close {
+  position: absolute;
+  right: 1em;
+  top: 1em;
+  cursor: pointer;
+}
+
+.important-notification span {
+  display: block;
+  max-width: 100%;
+}
+
+::ng-deep .p-overlaypanel {
+  &:before {
+    content: none;
+  }
+
+  &:after {
+    content: none;
+  }
+
+  margin-top: -10px;
+}

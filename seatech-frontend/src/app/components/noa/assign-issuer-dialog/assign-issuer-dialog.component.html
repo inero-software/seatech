@@ -1,0 +1,41 @@
+<div *transloco="let t; prefix: 'noa.assignIssuerDialog'">
+    <p-dialog [(visible)]="visible" [modal]="true" [draggable]="false" [style]="{minWidth: '30em'}"
+        (onHide)="hideDialog()" (onShow)="initialize()">
+        <ng-template pTemplate="header">
+            <div class="p-dialog-title">
+                {{t('title', {berthNo: noa()?.berthNumber})}}
+            </div>
+        </ng-template>
+
+        <p-listbox [options]="users()" [(ngModel)]="selectedUser" [disabled]="loading()">
+            <ng-template let-user pTemplate="item">
+                {{user.firstName}} {{user.lastName}} ({{user.companyName || t('noCompany')}})
+            </ng-template>
+        </p-listbox>
+
+        <table *ngIf="selectedUser() != null" class="selected-user">
+            <tr>
+                <td><b>{{t('name')}}:</b></td>
+                <td>{{selectedUser()!.firstName}} {{selectedUser()!.lastName}}</td>
+            </tr>
+            <tr>
+                <td><b>{{t('company')}}:</b></td>
+                <td>{{selectedUser()!.companyName || t('noCompany')}}</td>
+            </tr>
+            <tr>
+                <td><b>{{t('email')}}:</b></td>
+                <td>{{selectedUser()!.email}}</td>
+            </tr>
+            <tr>
+                <td><b>{{t('roles')}}:</b></td>
+                <td>{{userRoles(selectedUser()!)}}</td>
+            </tr>
+        </table>
+
+        <ng-template pTemplate="footer">
+            <p-button [label]="'cancel' | transloco" [text]="true" severity="secondary" (onClick)="hideDialog()" />
+            <p-button [label]="'assign' | transloco" severity="primary" (onClick)="assignIssuer()"
+                [disabled]="!selectedUser() || loading()" [loading]="loading()" />
+        </ng-template>
+    </p-dialog>
+</div>

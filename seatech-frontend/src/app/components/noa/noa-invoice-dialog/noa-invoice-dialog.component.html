@@ -1,0 +1,120 @@
+<div *transloco="let t;">
+  <p-dialog [(visible)]="visible" [modal]="true" [draggable]="false" styleClass="invoice-dialog" (onHide)="hideDialog()">
+    <ng-template pTemplate="header">
+      <div class="p-dialog-title">
+        @if (invoiceDues().shippingDuesBasedOnAis && !invoiceDues().calculatedOnFrontend) {
+          {{ t('noa.invoiceData.header') }}
+        }
+        @else {
+            {{ t('noa.invoiceData.headerEstimated') }}
+            <i class="pi pi-question-circle" [pTooltip]="getTooltip()"></i>
+        }
+      </div>
+    </ng-template>
+    <p-tabView scrollable>
+      <p-tabPanel [header]="t('noa.invoiceData.commonShippingDues')" *ngIf="Object.keys(invoiceDues().sharedShippingDuesTotals).length > 0">
+        <h2>
+          {{ t('noa.invoiceData.CO') }}: {{ companyName || t('noa.invoiceData.emptyRecipient') }}
+          <br>
+          {{ t('noa.invoiceData.vesselName') }}: {{ vesselName }}
+        </h2>
+        <table>
+          @for (shippingDue of invoiceDues().sharedShippingDues; track shippingDue.bid) {
+            <tr>
+              <td>{{ nameOfCostTypeWithBid(shippingDue.bid) }}</td>
+              <td class="price">{{ shippingDue.price }} {{shippingDue.currency}}</td>
+            </tr>
+          }
+          @for (shippingDuesCurrency of Object.keys(invoiceDues().sharedShippingDuesTotals).sort(); track shippingDuesCurrency) {
+            <tr>
+              <td style="font-weight: bold">
+                {{ t('noa.invoiceData.totalShippingDues') }}
+                @if (Object.keys(this.invoiceDues().sharedShippingDuesTotals).length > 1) {
+                  ({{ shippingDuesCurrency }})
+                }
+              </td>
+              <td class="price">
+                {{ invoiceDues().sharedShippingDuesTotals[shippingDuesCurrency] }} {{shippingDuesCurrency}}
+              </td>
+            </tr>
+          }
+        </table>
+      </p-tabPanel>
+      <p-tabPanel [header]="t('pricing.SHIPPING_DUE')">
+        <h2>
+          {{ t('noa.invoiceData.CO') }}: {{ companyName || t('noa.invoiceData.emptyRecipient') }}
+          <br>
+          {{ t('noa.invoiceData.vesselName') }}: {{ vesselName }}
+        </h2>
+        <table>
+          @for (shippingDue of invoiceDues().shippingDues; track shippingDue.bid) {
+            <tr>
+              <td>{{ nameOfCostTypeWithBid(shippingDue.bid) }}</td>
+              <td class="price">{{ shippingDue.price }} {{shippingDue.currency}}</td>
+            </tr>
+          }
+          @for (shippingDuesCurrency of Object.keys(invoiceDues().shippingDuesTotals).sort(); track shippingDuesCurrency) {
+            <tr>
+              <td style="font-weight: bold">
+                {{ t('noa.invoiceData.totalShippingDues') }}
+                @if (Object.keys(this.invoiceDues().shippingDuesTotals).length > 1) {
+                  ({{ shippingDuesCurrency }})
+                }
+              </td>
+              <td class="price">
+                {{ invoiceDues().shippingDuesTotals[shippingDuesCurrency] }} {{shippingDuesCurrency}}
+              </td>
+            </tr>
+          }
+        </table>
+      </p-tabPanel>
+      @for (recipientDues of invoiceDues().commodityDues; track recipientDues.recipient) {
+        @let recipient = recipientDues.recipient || t("noa.invoiceData.emptyRecipient");
+        <p-tabPanel [header]="t('noa.invoiceData.commodityDuesHeader', { recipient })">
+          <h2>{{ t('noa.invoiceData.invoicedTo') }} {{ recipient }}</h2>
+          <table>
+            @for (commodity of recipientDues.dues; track commodity.bid) {
+              <tr>
+                <td>{{ nameOfCostTypeWithBid(commodity.bid) }}</td>
+                <td class="price">{{ commodity.price }} {{commodity.currency}}</td>
+              </tr>
+            }
+            @for (commodityDuesCurrency of Object.keys(recipientDues.totals).sort(); track commodityDuesCurrency) {
+              <tr>
+                <td style="font-weight: bold">
+                  {{ t('noa.invoiceData.totalCommodityDues') }}
+                  @if (Object.keys(recipientDues.totals).length > 1) {
+                    ({{ commodityDuesCurrency }})
+                  }
+                </td>
+                <td class="price" style="font-weight: bold">{{ recipientDues.totals[commodityDuesCurrency] }} {{commodityDuesCurrency}}</td>
+              </tr>
+            }
+          </table>
+        </p-tabPanel>
+      }
+      <p-tabPanel [header]="t('pricing.SERVICE')" *ngIf="invoiceDues().serviceDues">
+        <h2>{{ t('noa.invoiceData.invoicedTo') }} {{ companyName || t('noa.invoiceData.emptyRecipient') }}</h2>
+        <table>
+          @for (service of invoiceDues().serviceDues!.dues; track service.bid) {
+            <tr>
+              <td>{{ nameOfCostTypeWithBid(service.bid) }}</td>
+              <td class="price">{{ service.price }} {{service.currency}}</td>
+            </tr>
+          }
+          @for (serviceDuesCurrency of Object.keys(invoiceDues().serviceDues!.totals).sort(); track serviceDuesCurrency) {
+            <tr>
+              <td style="font-weight: bold">
+                {{ t('noa.invoiceData.totalServiceDues') }}
+                @if (Object.keys(this.invoiceDues().serviceDues!.totals).length > 1) {
+                  ({{ serviceDuesCurrency }})
+                }
+              </td>
+              <td class="price" style="font-weight: bold">{{ invoiceDues().serviceDues!.totals[serviceDuesCurrency] }} {{serviceDuesCurrency}}</td>
+            </tr>
+          }
+        </table>
+      </p-tabPanel>
+    </p-tabView>
+  </p-dialog>
+</div>

@@ -1,0 +1,85 @@
+<div class="section" *transloco="let t; prefix: 'admin.users'">
+    <h3>{{ t('title') }}</h3>
+
+    <p-table [value]="users()" paginator="true" [rows]="10" [loading]="loading">
+        <ng-template pTemplate="header">
+            <tr>
+                <th *ngFor="let col of cols">{{ t(col) }}</th>
+                <th class="action-col"></th>
+            </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-user>
+            <tr [class.disabled]="!user.enabled">
+                <td *ngFor="let col of cols">
+                    {{ col === 'roles' ? prettyRoles(user[col]) : user[col] }}
+                </td>
+
+                <td class="action-col">
+                    @if(!isSelf(user)) {
+                    <p-button type="button" [icon]="'pi pi-pencil'" [plain]="true" [text]="true"
+                        (click)="onEditUser(user)" [disabled]="this.loading" [pTooltip]="t('edit')" showDelay="400"
+                        tooltipPosition="bottom"></p-button>
+                    <p-button type="button" [icon]="user.enabled ? 'pi pi-ban' : 'pi pi-circle'" [plain]="true"
+                        [text]="true" (click)="toggleUserEnabled(user)" [disabled]="this.loading"
+                        [pTooltip]="user.enabled ? t('disable') : t('enable')" showDelay="400"
+                        tooltipPosition="bottom"></p-button>
+                    <p-button type="button" [icon]="'pi pi-trash'" [plain]="true" [text]="true"
+                        (click)="onDeleteUser(user)" [disabled]="this.loading" [pTooltip]="t('delete')" showDelay="400"
+                        tooltipPosition="bottom"></p-button>
+                    }
+                </td>
+            </tr>
+        </ng-template>
+        <ng-template pTemplate="emptymessage">
+            <tr>
+                <td colspan="4" class="empty-message">{{ t('noUsers') }}</td>
+            </tr>
+        </ng-template>
+        <ng-template pTemplate="summary">
+            <p-button [label]="t('add')" icon="pi pi-plus" (onClick)="onAddNewUser()" [disabled]="this.loading"></p-button>
+        </ng-template>
+    </p-table>
+</div>
+
+<p-dialog *transloco="let t; prefix: 'admin.users'"
+    [header]="creatingNewUser ? t('createFormHeader') : t('editFormHeader')" [modal]="true"
+    [visible]="creatingNewUser || editingUser !== null" [draggable]="false" [resizable]="false">
+    <ng-template pTemplate="closeicon">
+        <p-button icon="pi pi-times" [text]="true" [plain]="true" (click)="cancelModal()"></p-button>
+    </ng-template>
+
+    <form (submit)="submitModal()" [formGroup]="form">
+        <div class="modal-field">
+            <label for="fname">{{ t('firstName') }}</label>
+            <input pInputText id="fname" formControlName="firstName" />
+        </div>
+        <div class="modal-field">
+            <label for="lname">{{ t('lastName') }}</label>
+            <input pInputText id="lname" formControlName="lastName" />
+        </div>
+        <div class="modal-field">
+            <label for="email">{{ t('email') }}</label>
+            <input pInputText id="email" formControlName="email" />
+        </div>
+        <div class="modal-field">
+            <label for="company">{{ t('companyName') }}</label>
+            <p-dropdown id="company" [options]="companies()" optionLabel="name" optionValue="bid"
+                formControlName="company" [showClear]="true" />
+        </div>
+        <div class="modal-field">
+            <label for="role">{{ t('roles') }}</label>
+            <p-multiSelect id="role" [options]="allRoles" formControlName="roles">
+                <ng-template let-item pTemplate="item">
+                    {{ ('roles.' + item) | transloco }}
+                </ng-template>
+                <ng-template let-items pTemplate="selectedItems">
+                    {{ prettyRoles() }}&nbsp;
+                </ng-template>
+            </p-multiSelect>
+        </div>
+        <div class="modal-buttons">
+            <p-button [label]="'cancel' | transloco" [outlined]="true" (onClick)="cancelModal()" />
+            <p-button [label]="'submit' | transloco" type="submit" [disabled]="form.invalid" />
+        </div>
+    </form>
+</p-dialog>

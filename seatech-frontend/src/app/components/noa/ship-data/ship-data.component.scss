@@ -1,0 +1,39 @@
+.import-button {
+    background-color: var(--highlight-color);
+    border: none;
+    color: black;
+}
+
+.import-button:hover {
+    background-color: var(--highlight-color-darker);
+}
+
+.form-container {
+  display: flex;
+}
+
+.form-grid {
+  flex: 0 0 80%;
+}
+
+.details-container {
+  flex: 0 0 20%;
+  overflow-y: auto;
+}
+
+:host .field.highlight {
+  label,
+  input,
+  ::ng-deep * .p-inputtext, {
+    color: red !important;
+  }
+}
+
+.pi-question-circle {
+  opacity: 0.5;
+  transition: opacity 0.3s;
+}
+
+.pi-question-circle:hover {
+  opacity: 1;
+}

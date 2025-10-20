@@ -1,0 +1,189 @@
+<app-layout-with-header *transloco="let t; prefix: 'noa'">
+	<p-toast></p-toast>
+  <p-confirmDialog />
+
+  <app-entries-table-sidebar
+    [(visible)]="displayEntriesSidebar"
+    [currentNoa]="currentNoa"
+    [selectedEntry]="selectedEntry()"
+    [auxEntryData]="auxEntryData"
+    (selectEntry)="selectEntry($event)"
+    (verifyEntry)="verifyEntry($event)"
+    (addEntry)="addEntry()"
+  ></app-entries-table-sidebar>
+
+  <div *ngIf="initialized" class="mode-indicator d-flex" style="align-items: center;">
+    <h3 style="display: flex; align-items: center; gap: 1em; margin: 0;">
+      <ng-container *ngIf="originalNoa; else createTitle">
+        {{ t('editingTitle', {berthNo: originalNoa.berthNumber}) }}
+        <ng-container *ngIf="this.selectedEntry().issuerFullName">
+          <h5 style="margin: 0 0 0 0.5em; display: inline;">
+            ({{ t('issuedBy') }} {{this.selectedEntry().issuerFullName}})
+          </h5>
+        </ng-container>
+      </ng-container>
+      <ng-template #createTitle>
+        {{ t('creatingTitle') }}
+      </ng-template>
+      <ng-container >
+        <label for="multipleEntry" style="margin: 0 0.5em 0 1em; font-weight: normal; color: black">{{t('multipleEntry')}}</label>
+          <p-checkbox id="multipleEntry" [(ngModel)]="multipleEntry" [binary]="true" [disabled]="(this.originalNoa?.entries?.length ?? 0) > 1"/>
+      </ng-container>
+    </h3>
+  </div>
+
+  <p-button *ngIf="multipleEntry"
+      (onClick)="displayEntriesSidebar = true" 
+      [text]="true" 
+      icon="pi pi-arrow-right" 
+      iconPos="left" 
+      [label]="t('viewingEntry', {id: selectedEntry().berthNumber})"
+      class="viewing-entry-button"
+      [class.some-entry-invalid]="hasOtherEntryDifferences()"
+  />
+
+	<p-stepper [linear]="true" [activeStep]="currentStep">
+		<p-stepperPanel [header]="t('vesselData')">
+			<ng-template pTemplate="content">
+        <div class="stepper-content">
+          <app-ship-data
+            [form]="shipData"
+            [showAisTimes]="originalNoa != null"
+            [showAisTooltips]="isPortCoordinator()"
+            [readonly]="readonly()"
+            [isDraft]="this.selectedEntry().state === NoaState.AUTO_DRAFT"
+            (recalculateCostsSummary)="updateCostsSummary()"
+            [formattedHistoricalDifferences]="formattedHistoricalDifferences"
+          ></app-ship-data>
+          <ng-container *ngIf="formattedHistoricalDifferences['_noa'] && Object.keys(formattedHistoricalDifferences['_noa']).length > 0 || (selectedEntry() &&formattedHistoricalDifferences[selectedEntry().berthNumber!] && Object.keys(formattedHistoricalDifferences[selectedEntry().berthNumber!]).length !== 0)">
+            <div class="details-container p-2">
+              <app-noa-difference-list [formattedDifferences]="formattedHistoricalDifferences" [selectedEntry]="selectedEntry()"
+                                       [comment]="this.selectedEntry().rejectionComment"></app-noa-difference-list>
+            </div>
+          </ng-container>
+        </div>
+			</ng-template>
+		</p-stepperPanel>
+		<p-stepperPanel [header]="t('commodityAndDetails')">
+			<ng-template pTemplate="content">
+        <div class="stepper-content">
+				<app-ship-details
+					[form]="shipDetails"
+          [readonly]="readonly()"
+          [readonlyOverrideCargoAmount]="canEditCargoAmountOnly"
+					[awaiting]="awaiting()"
+					[availableCommodities]="availableCommodities()"
+          [(selectedCommodities)]="selectedCommodities"
+          [formattedHistoricalDifferences]="formattedHistoricalDifferences"
+        ></app-ship-details>
+          <ng-container *ngIf="formattedHistoricalDifferences['_noa'] && Object.keys(formattedHistoricalDifferences['_noa']).length > 0 || (selectedEntry() &&formattedHistoricalDifferences[selectedEntry().berthNumber!] && Object.keys(formattedHistoricalDifferences[selectedEntry().berthNumber!]).length !== 0)">
+            <div class="details-container p-2">
+              <app-noa-difference-list [formattedDifferences]="formattedHistoricalDifferences"
+                                       [comment]="this.selectedEntry().rejectionComment" [selectedEntry]="selectedEntry()"></app-noa-difference-list>
+            </div>
+          </ng-container>
+        </div>
+			</ng-template>
+		</p-stepperPanel>
+		<p-stepperPanel [header]="t('services')">
+			<ng-template pTemplate="content">
+        <div class="stepper-content">
+        <app-services-form
+					[form]="servicesData"
+          [readonly]="readonly()"
+					[awaiting]="awaiting()"
+					[availableServices]="availableServices()"
+					[(selectedServices)]="selectedServices"
+          [automaticallyManagedServiceTags]="automaticallyManagedServiceTags()"
+          [formattedHistoricalDifferences]="formattedHistoricalDifferences"
+          [quays]="quays()"
+          [shipDataForm]="shipData"
+        ></app-services-form>
+          <ng-container *ngIf="formattedHistoricalDifferences['_noa'] && Object.keys(formattedHistoricalDifferences['_noa']).length > 0 || (selectedEntry() &&formattedHistoricalDifferences[selectedEntry().berthNumber!] && Object.keys(formattedHistoricalDifferences[selectedEntry().berthNumber!]).length !== 0)">
+            <div class="details-container p-2">
+              <app-noa-difference-list [formattedDifferences]="formattedHistoricalDifferences"
+                                       [comment]="this.selectedEntry().rejectionComment" [selectedEntry]="selectedEntry()"></app-noa-difference-list>
+            </div>
+          </ng-container>
+        </div>
+			</ng-template>
+		</p-stepperPanel>
+    <p-stepperPanel [header]="t('calendar')">
+      <ng-template pTemplate="content">
+        <ng-container>
+          <app-calendar
+            [noa]="this.currentNoa"
+            [readonly]="readonly()"
+            [showDetails]="isPortCoordinator()"
+            [calendarData]="calendarData"
+            [selectedEntry]="selectedEntry()"
+            #calendar
+          ></app-calendar>
+        </ng-container>
+      </ng-template>
+    </p-stepperPanel>
+	</p-stepper>
+
+  <app-noa-bottom-bar [invoiceDues]="getMostPreciseInvoiceDues()">
+      <div class="form-actions">
+        <div class="left-aligned-buttons">
+          <p-button [label]="t('invoice')" (onClick)="displayInvoiceDialog = true" [outlined]="true"></p-button>
+        </div>
+        <div class="right-aligned-buttons">
+          <ng-container *ngFor="let action of formActions | keyvalue">
+            <p-button *ngIf="action.value.visible()"
+                      class="bottom-bar-button"
+                      id="cy-action-{{action.key}}"
+                      [label]="t(action.key)"
+                      (onClick)="action.value.onclick()"
+                      [loading]="awaiting()"
+                      [disabled]="action.value.disabled()">
+            </p-button>
+          </ng-container>
+        </div>
+      </div>
+  </app-noa-bottom-bar>
+
+  <p-dialog [header]="t('rejectionReason')"
+            [(visible)]="displayRejectionDialog"
+            [style]="{height: '10', maxWidth: '90%'}"
+            (onHide)="displayRejectionDialog = false">
+  <textarea
+    style="width: 100%"
+    rows="10"
+    cols="40"
+    pInputTextarea *ngIf="displayRejectionDialog"
+    [(ngModel)]="comment"
+    [autoResize]="true"
+    [maxlength]="255">
+          </textarea>
+    <div class="d-flex flex-row">
+      <div *ngIf="displayRejectionDialog" class="p-2">
+        <app-noa-difference-list [formattedDifferences]="formattedDifferences"
+                                 [comment]="undefined"
+        >
+        </app-noa-difference-list>
+        <p-button [label]="t('send')" (click)="submitNoaRejection()" [disabled]="comment.length <= 0" *ngIf="displayRejectionDialog"
+                  [style]="{margin:'10px'}"></p-button>
+      </div>
+    </div>
+  </p-dialog>
+
+  <app-noa-invoice-dialog
+    [visible]="displayInvoiceDialog"
+    [allCostTypes]="allCostTypes()"
+    [invoiceDues]="getMostPreciseInvoiceDues()"
+    [companyName]="originalNoa?.companyName"
+    [vesselName]="shipData.get('vesselName')!.value"
+    (onHide)="displayInvoiceDialog = false">
+  </app-noa-invoice-dialog>
+
+  <app-assign-issuer-dialog
+    [visible]="displayAssignIssuerDialog"
+    [noa]="originalNoa || undefined"
+    [selectedEntryIndex]="getSelectedEntryIndex()"
+    (onHide)="displayAssignIssuerDialog = false"
+    (onAssigned)="exitWithMessage(t('assignedSuccess'), 'success')">
+  </app-assign-issuer-dialog>
+
+</app-layout-with-header>

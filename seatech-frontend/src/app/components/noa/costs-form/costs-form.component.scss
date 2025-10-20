@@ -1,0 +1,20 @@
+.form-container {
+  display: flex;
+}
+
+.form-grid {
+  flex: 0 0 80%;
+}
+
+.details-container {
+  flex: 0 0 20%;
+  overflow-y: auto;
+}
+
+:host .field.highlight {
+  label,
+  input,
+  ::ng-deep * .p-inputtext, {
+    color: red !important;
+  }
+}

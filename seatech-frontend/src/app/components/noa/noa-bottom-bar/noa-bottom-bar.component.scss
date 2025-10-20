@@ -1,0 +1,47 @@
+:host {
+    flex-shrink: 0;
+    position: sticky;
+    right: 0;
+    left: 0;
+    bottom: 0;
+    background-color: white;
+    padding-top: 1em;
+}
+
+.wrapper {
+    padding: 1em;
+    border-top: 1px solid var(--grayed-out-color);
+    display: flex;
+    justify-content: space-between;
+}
+
+.price {
+    color: var(--highlight-color);
+    padding-left: 0.5em;
+    text-align: right;
+    white-space: nowrap;
+
+    @media (max-width: 768px) {
+      font-size: 0.9rem;
+      padding-left: 0.3em;
+    }
+}
+
+.price.empty {
+    color: var(--grayed-out-color);
+    text-align: center;
+}
+
+.total {
+    font-weight: bold;
+}
+
+.pi-question-circle {
+    opacity: 0.5;
+    transition: opacity 0.3s;
+    font-size: 0.8em;
+}
+
+.pi-question-circle:hover {
+    opacity: 1;
+}

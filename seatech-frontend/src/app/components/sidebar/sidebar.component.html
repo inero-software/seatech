@@ -1,0 +1,20 @@
+<div class="sidebar" *transloco="let t; prefix: 'sidebar'">
+    <div class="cards">
+        <app-card id="cy-nav-new-noa" icon="ship" [title]="t('newNoa')" routerLink="/noa" routerLinkActive="active"
+            *appRolesAllowed="['SHIP_ADMIN', 'SHIPPING_AGENT', 'PORT_CONTROLLER', 'PORT_COORDINATOR']"></app-card>
+        <app-card id="cy-nav-arrivals" icon="list" [title]="t('arrivals')" routerLink="/arrivals" routerLinkActive="active"></app-card>
+        <app-card id="cy-nav-calendar" icon="calendar" [title]="t('calendar')" routerLink="/calendar" routerLinkActive="active"
+            *appRolesAllowed="['PORT_CONTROLLER', 'PORT_COORDINATOR', 'VIEW_ONLY']"></app-card>
+        <app-card id="cy-nav-pricing" class="mobile-invisible" icon="add" [title]="t('pricing')" routerLink="/pricing" routerLinkActive="active"
+            *appRolesAllowed="['PORT_CONTROLLER', 'PORT_COORDINATOR']"></app-card>
+        <app-card id="cy-nav-imo-management" class="mobile-invisible" icon="ban" [title]="t('blacklist')" routerLink="/imomanagement" routerLinkActive="active"
+            *appRolesAllowed="['PORT_CONTROLLER', 'PORT_COORDINATOR']"></app-card>
+        <app-card id="cy-nav-admin" class="mobile-invisible" icon="console" [title]="t('adminConsole')" routerLink="/admin" routerLinkActive="active"
+            *appRolesAllowed="'ADMIN'"></app-card>
+    </div>
+
+    <!-- <div class="mt-auto banner">
+        <img src="assets/project.png" alt="seatech">
+    </div> -->
+
+</div>

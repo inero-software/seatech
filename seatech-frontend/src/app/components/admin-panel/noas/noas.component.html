@@ -1,0 +1,55 @@
+<div class="section" *transloco="let t; prefix: 'admin.noas'">
+    <h3>{{ t('titleNoa') }}</h3>
+    <div class="inputs-row">
+        <div class="input-group">
+            <span>{{ t('from') }}:</span>
+            <p-calendar [(ngModel)]="dateFrom" [showTime]="true" hourFormat="24" dateFormat="dd/mm/yy"></p-calendar>
+        </div>
+        <div class="input-group">
+            <span>{{ t('to') }}:</span>
+            <p-calendar [(ngModel)]="dateTo" [showTime]="true" hourFormat="24" dateFormat="dd/mm/yy"></p-calendar>
+        </div>
+        <div class="input-group">
+            <span>{{ t('count') }}:</span>
+            <p-inputNumber [(ngModel)]="count" [min]="1" [max]="400" [showButtons]="false"></p-inputNumber>
+        </div>
+    </div>
+    <div class="inputs-row">
+        <button pButton type="button" [label]="t('generate')" [loading]="isGenerating" [disabled]="isGenerating || !dateFrom || !dateTo" (click)="onGenerateNoas()"></button>
+        <button pButton type="button" class="p-button-danger" [label]="t('delete')" id="cy-delete-all" [loading]="isDeleting" [disabled]="isDeleting" (click)="onDeleteNoas()"></button>
+    </div>
+</div>
+
+<div class="section" *transloco="let t; prefix: 'admin.noas'">
+    <h3>{{ t('titleAIS') }}</h3>
+    <div class="inputs-row">
+        <div class="input-group">
+            <span>{{ t('eventTime') }}:</span>
+            <p-calendar [(ngModel)]="dateAIS" [showTime]="true" hourFormat="24" dateFormat="dd/mm/yy" id="cy-ais-event-time-input"></p-calendar>
+        </div>
+        <div class="input-group">
+            <span>{{ t('imo') }}:</span>
+            <input id="imo" type="text" pInputText [(ngModel)]="imo" [class]="{'ng-invalid ng-dirty': imoInvalid()}" id="cy-ais-imo-input">
+        </div>
+        <div class="input-group">
+            <span>{{ t('event') }}:</span>
+            
+            <p-dropdown 
+                [options]="['ARRIVAL', 'DEPARTURE']"
+                [showClear]="false"
+                [(ngModel)]="aisEventType"
+                id="cy-ais-event-type-dropdown"
+            >
+                <ng-template let-option pTemplate="selectedItem">
+                    <span>{{ t(option) }}</span>
+                </ng-template>
+                <ng-template let-option pTemplate="option">
+                    <span>{{ t(option) }}</span>
+                </ng-template>
+            </p-dropdown>
+        </div>
+    </div>
+    <div class="inputs-row">
+        <button pButton type="button" [label]="t('simulate')" id="cy-simulate" [loading]="isSimulating" [disabled]="isSimulating || !dateAIS || imoInvalid()" (click)="onSimulateAISEvent()"></button>
+    </div>
+</div>

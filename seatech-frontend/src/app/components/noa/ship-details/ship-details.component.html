@@ -1,0 +1,133 @@
+<div class="form-container" *transloco="let t; prefix: 'noa.shipDetails'">
+
+  <form [formGroup]="form()" class="form-grid">
+    <div class="form-col">
+      <div class="field" [ngClass]="{'highlight': hasDifference('purposeOfCall')}">
+        <label for="purposeOfCall">{{ t('purposeOfCall') }} *</label>
+        <p-autoComplete id="purposeOfCall" formControlName="purposeOfCall" [dropdown]="true"
+                        [suggestions]="filteredPurposeOptions" (completeMethod)="updatePurposeOptions($event)"
+                        [ngClass]="{'ng-invalid ng-dirty': fc['purposeOfCall'].touched && fc['purposeOfCall'].invalid}"
+                        (onSelect)="setAllCommodityDirections()"/>
+        <small class="error-message">
+          @if (fc["purposeOfCall"].touched && fc["purposeOfCall"].errors?.['required']) {
+            {{ t('purposeOfCallRequired') }}
+          } @else if (fc["purposeOfCall"].touched && form().hasError('purposeMatchesSelectedCommodities')) {
+            {{ t('purposeOfCallRequiresCommodities') }}
+          } @else {
+            &nbsp;
+          }
+        </small>
+      </div>
+    </div>
+
+    <div class="form-col">
+      <div class="field" [ngClass]="{'highlight': hasDifference('lastPort')}">
+        <label for="lastPort">{{ t('lastPort') }} *</label>
+        <input id="lastPort" type="text" pInputText formControlName="lastPort"
+               [ngClass]="{'ng-invalid ng-dirty': fc['lastPort'].touched && fc['lastPort'].invalid}">
+        <small class="error-message">
+          @if (fc["lastPort"].touched && fc["lastPort"].errors?.['required']) {
+            {{ t('lastPortRequired') }}
+          } @else if (fc["lastPort"].touched && fc["lastPort"].errors?.['maxlength']) {
+            {{ t('lastPortMaxLength') }}
+          } @else {
+            &nbsp;
+          }
+        </small>
+      </div>
+    </div>
+
+    <div class="full-width">
+      <div class="field">
+        <label>{{ t('commodities') }}</label>
+        <p-table [value]="selectedCommodities()" styleClass="commodities-table">
+          <ng-template pTemplate="header">
+            <tr>
+              <th>{{ t('cargoType') }}</th>
+              <th>{{ t('cargoAmount') }}</th>
+              <th>{{ t('action') }}</th>
+              <th>{{ t('invoiceRecipient') }}</th>
+              <th></th>
+            </tr>
+          </ng-template>
+  
+          <ng-template pTemplate="emptymessage">
+            <tr>
+              <td colspan="5" style="text-align: center">
+                {{ t('noCommoditiesSelected') }}
+              </td>
+            </tr>
+          </ng-template>
+  
+          <ng-template pTemplate="body" let-item let-index="rowIndex">
+            <tr>
+              <td>
+                <p-dropdown 
+                    [options]="availableCommodities()" 
+                    optionLabel="description" 
+                    [(ngModel)]="item.costType" 
+                    [ngModelOptions]="{standalone: true}"
+                    (onChange)="change()"
+                    styleClass="cargo-type-dropdown" 
+                    appendTo="body"
+                    [disabled]="readonly()"></p-dropdown>
+              </td>
+              <td>
+                <p-inputNumber 
+                    min="0" 
+                    [(ngModel)]="item.quantities[0]"
+                    [ngModelOptions]="{standalone: true}"
+                    (ngModelChange)="change()"
+                    inputStyleClass="cargo-amount-input"
+                    (onBlur)="item.quantities[0] = NoaComponent.validateStep(item.quantities[0], item.costType.units[0]?.stepSize)"
+                    [suffix]="t('tons')"
+                    [maxFractionDigits]="item.costType.units[0]?.decimalPlaces"
+                    [minFractionDigits]="item.costType.units[0]?.decimalPlaces"
+                    [showButtons]="true"
+                    [disabled]="readonly() && !readonlyOverrideCargoAmount()"></p-inputNumber>
+              </td>
+              <td>
+                <p-selectButton 
+                  [(ngModel)]="item.commodityDirection"
+                  [ngModelOptions]="{standalone: true}"
+                  styleClass="cargo-direction-select"
+                  (onChange)="change()"
+                  [disabled]="readonly() || enforcedCommodityDirection() != null"
+                  [allowEmpty]="false"
+                  [options]="commodityDirectionOptions">
+                  <ng-template let-option pTemplate="item">
+                    {{ t(option) }}
+                  </ng-template>
+                </p-selectButton>
+              </td>
+              <td>
+                <p-autoComplete 
+                    [(ngModel)]="item.recipient" 
+                    [ngModelOptions]="{standalone: true}"
+                    [suggestions]="recipientSuggestions"
+                    (completeMethod)="suggestRecipients($event)"
+                    (onKeyUp)="change()"
+                    (onSelect)="change()"
+                    [disabled]="readonly()"
+                    appendTo="body"
+                    inputStyleClass="recipient-input"
+                    [completeOnFocus]="true">
+                  </p-autoComplete>
+              </td>
+              <td>
+                <p-button icon="pi pi-times" [text]="true" (onClick)="removeCommodity(index)" [disabled]="readonly()"></p-button>
+              </td>
+            </tr>
+          </ng-template>
+  
+          <ng-template pTemplate="summary">
+            <div style="text-align: right">
+              <p-button id="cy-commodity-add" [label]="t('addRow')" icon="pi pi-plus" (onClick)="addCommodity()" [disabled]="readonly()"></p-button>
+            </div>
+          </ng-template>
+        </p-table>
+      </div>
+    </div>
+
+  </form>
+</div>

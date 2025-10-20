@@ -1,0 +1,28 @@
+<app-layout-with-header *transloco="let t; prefix: 'admin'">
+    <p-toast></p-toast>
+    <p-confirmDialog></p-confirmDialog>
+
+    @if (canShowNoasTab) {
+        <p-tabView>
+            <p-tabPanel [header]="t('companiesAndUsers')">
+                <div class="wrapper">
+                    <app-companies [(companies)]="companies"></app-companies>
+                    <app-users [companies]="companies()"></app-users>
+                </div>
+            </p-tabPanel>
+            <p-tabPanel [header]="t('noas.title')">
+                <div class="wrapper">
+                    <app-noas></app-noas>
+                </div>
+            </p-tabPanel>
+        </p-tabView>
+    }
+    @else {
+        <div class="wrapper">
+            <app-companies [(companies)]="companies"></app-companies>
+            <app-users [companies]="companies()"></app-users>
+        </div>
+    }
+    
+</app-layout-with-header>
+

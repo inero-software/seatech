@@ -1,0 +1,54 @@
+{
+  "imo": "1234567",
+  "maxDraftArrival": "1",
+  "callSign": "AABBCC",
+  "maxDraftDeparture": "2",
+  "vesselName": "Test Vessel",
+  "grossTonnage": "3",
+  "nationalityCode": "DK",
+  "netTonnage": "4",
+  "shipTypeKey": "COMMODITY",
+  "shipTypeValue": "Commodity",
+  "deadweight": "5",
+  "nextPort": "DKVOR",
+  "length": "6",
+  "eta": "08/09/2025 09:54",
+  "ownerName": "Test Owner",
+  "etd": "08/09/2025 10:54",
+  "purposeOfCall": "Test purpose",
+  "lastPort": "PLWLA",
+  "commodities": [
+    {
+      "name": "Group 2",
+      "description": "Salt",
+      "amount": "7",
+      "recipient": "Test recipient 1"
+    },
+    {
+      "name": "Group 6",
+      "description": "Oil and petroleum",
+      "amount": "8",
+      "recipient": "Test recipient 2"
+    }
+  ],
+  "cargoOperationsKey": "NONE",
+  "cargoOperationsValue": "None",
+  "cargoOperationsNotes": "",
+  "remarks": "",
+  "services": [
+    {
+      "name": "Sennebogen crane start-up fee",
+      "quantities": ["9"]
+    },
+    {
+      "name": "Sweeper",
+      "quantities": ["10"]
+    },
+    {
+      "name": "Temporary area lease (Quay)",
+      "quantities": ["11", "12"]
+    }
+  ],
+  "quayName": "Quay 3",
+  "bollardFrom": "B27"
+}

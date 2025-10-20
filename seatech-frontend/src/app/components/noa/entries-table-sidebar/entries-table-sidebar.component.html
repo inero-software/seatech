@@ -1,0 +1,64 @@
+
+<p-sidebar [visible]="visible()" (visibleChange)="visibleChange.emit($event)" *transloco="let t; prefix: 'noa.entriesSidebar'">
+    <ng-template pTemplate="header">
+        <h3>{{t('title')}}</h3>
+    </ng-template>
+
+    @if (entriesOverlap()) {
+        <p-card>
+            {{t('overlapWarningText')}}
+        </p-card>
+    }
+
+    <p-table
+      [value]="currentNoa().entries"
+      selectionMode="single"
+      [selection]="selectedEntry"
+      (onRowSelect)="select($event)"
+      compareSelectionBy="equals"
+    >
+        <ng-template pTemplate="header">
+            <tr>
+                <th>{{t('arrivalId')}}</th>
+                <th class="timeCol">{{t('eta')}}</th>
+                <th class="timeCol">{{t('etd')}}</th>
+                <th><!-- Verify button --></th>
+            </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-entry let-rowIndex="rowIndex">
+            <tr [pSelectableRow]="entry" [class.overlapping]="this.overlappingIndices.has(rowIndex)">
+                <td>
+                    {{ entry.berthNumber }}
+                    @if (!auxEntryData()[rowIndex].unchanged) {
+                        <span class="invalid-entry-marker" [pTooltip]="t('unsavedChangesEntry')">!</span>
+                    }
+                </td>
+                <td class="timeCol">{{ shouldDisplayTime(entry.eta) ? (entry.eta | date: "dd/MM/yyyy") : '' }}</td>
+                <td class="timeCol">{{ shouldDisplayTime(entry.etd) ? (entry.etd | date: "dd/MM/yyyy") : '' }}</td>
+                <td>
+                    <p-button *ngIf="canVerifyEntry(entry)"
+                      icon="pi pi-file-check"
+                      class="p-button-info"
+                      size="small"
+                      severity="info"
+                      [pTooltip]="t('verificationButtonTooltip')"
+                      (click)="confirmVerifyEntry(entry)"
+                      [disabled]="!canVerifyEntry(entry)"
+                    ></p-button>
+                </td>
+            </tr>
+        </ng-template>
+        <ng-template pTemplate="footer">
+            <tr>
+                <td colspan="4">
+                    <p-button
+                      icon="pi pi-plus"
+                      label="{{t('addEntry')}}"
+                      [disabled]="!isNoaCreator()"
+                      (click)="addEntry.emit()"
+                    ></p-button>
+                </td>
+            </tr>
+        </ng-template>
+    </p-table>
+</p-sidebar>

@@ -1,0 +1,348 @@
+<div class="form-container" *transloco="let t; prefix: 'noa.shipData'">
+  <form [formGroup]="form()" class="form-grid">
+    <div class="form-col">
+        <div class="field" [ngClass]="{'highlight': hasDifference('imo')}">
+        <label for="imo">{{ t('imo') }} *</label>
+        <div class="p-inputgroup">
+            <input id="imo" type="text" pInputText formControlName="imo" [ngClass]="{'ng-invalid ng-dirty': fc['imo'].touched && fc['imo'].invalid}">
+            <button type="button" pButton [label]="t('importData')" (click)="importData()" [disabled]="importDisabled" class="import-button" [loading]="loading"></button>
+        </div>
+            <small class="error-message">
+                @if (fc["imo"].touched && fc["imo"].errors?.['required']) {
+                    {{ t('imoRequired') }}
+                }
+                @else if (fc["imo"].touched && (fc["imo"].errors?.['imo'] || fc["imo"].errors?.['imoCheckDigit'])) {
+                    {{ t('imoInvalid') }}
+                }
+                @else {
+                    &nbsp;
+                }
+            </small>
+        </div>
+        <div class="field" [ngClass]="{'highlight': hasDifference('callSign')}">
+            <label for="callSign">{{ t('callSign') }} *</label>
+            <input id="callSign" type="text" pInputText formControlName="callSign" [ngClass]="{'ng-invalid ng-dirty': fc['callSign'].touched && fc['callSign'].invalid}">
+            <small class="error-message">
+                @if (fc["callSign"].touched && fc["callSign"].errors?.['required']) {
+                    {{ t('callSignRequired') }}
+                }
+                @else if (fc["callSign"].touched && fc["callSign"].errors?.['maxlength']) {
+                    {{ t('callSignMaxLength') }}
+                }
+                @else {
+                    &nbsp;
+                }
+            </small>
+        </div>
+        <div class="field" [ngClass]="{'highlight': hasDifference('vesselName')}">
+            <label for="vesselName">{{ t('vesselName') }} *</label>
+            <input id="vesselName" type="text" pInputText formControlName="vesselName"  [ngClass]="{'ng-invalid ng-dirty': fc['vesselName'].touched && fc['vesselName'].invalid}">
+            <small class="error-message">
+                @if (fc["vesselName"].touched && fc["vesselName"].errors?.['required']) {
+                    {{ t('vesselNameRequired') }}
+                }
+                @else if (fc["vesselName"].touched && fc["vesselName"].errors?.['minlength']) {
+                    {{ t('vesselNameMinLength') }}
+                }
+                @else if (fc["vesselName"].touched && fc["vesselName"].errors?.['maxlength']) {
+                    {{ t('vesselNameMaxLength') }}
+                }
+                @else {
+                    &nbsp;
+                }
+            </small>
+        </div>
+        <div class="field" [ngClass]="{'highlight': hasDifference('nationalityCode')}">
+            <label for="nationalityCode">{{ t('nationalityCode') }} *</label>
+            <input id="nationalityCode" type="text" style="text-transform: uppercase" pInputText maxlength="2" formControlName="nationalityCode" [ngClass]="{'ng-invalid ng-dirty': fc['nationalityCode'].touched && fc['nationalityCode'].invalid}" (keyup)="fc['nationalityCode'].setValue(fc['nationalityCode'].value?.toUpperCase())">
+            <small class="error-message">
+                @if (fc["nationalityCode"].touched && fc["nationalityCode"].errors?.['required']) {
+                    {{ t('nationalityCodeRequired') }}
+                }
+                @else if (fc["nationalityCode"].touched && fc["nationalityCode"].errors?.['pattern']) {
+                    {{ t('nationalityCodeInvalid') }}
+                }
+                @else {
+                    &nbsp;
+                }
+            </small>
+        </div>
+        <div class="field" [ngClass]="{'highlight': hasDifference('shipType')}">
+            <label for="shipType">{{ t('shipType') }} *</label>
+
+            <p-dropdown id="shipType" formControlName="shipType" [options]="shipTypeOptions"
+                        [ngClass]="{'ng-invalid ng-dirty': fc['shipType'].touched && fc['shipType'].invalid}"
+                        [showClear]="true"
+                        (onChange)="recalculateCosts()">
+                <ng-template let-item pTemplate="item">
+                    <div>
+                        <span>{{ ('shipType.' + item) | transloco }}</span>
+                    </div>
+                </ng-template>
+                <ng-template let-item pTemplate="selectedItem">
+                    <div>
+                        <span>{{ ('shipType.' + item) | transloco }}</span>
+                    </div>
+                </ng-template>
+            </p-dropdown>
+
+            <small class="error-message">
+                @if (fc["shipType"].touched && fc["shipType"].errors?.['required']) {
+                    {{ t('shipTypeRequired') }}
+                }
+                @else {
+                    &nbsp;
+                }
+            </small>
+        </div>
+        <div class="field" [ngClass]="{'highlight': hasDifference('shipTypeOther')}" *ngIf="form().get('shipType')?.value === 'OTHER'">
+            <label for="shipTypeOther">{{ t('shipTypeOther') }}</label>
+            <input id="shipTypeOther" type="text" pInputText formControlName="shipTypeOther" [ngClass]="{'ng-invalid ng-dirty': fc['shipTypeOther'].touched && fc['shipTypeOther'].invalid}">
+            <small class="error-message">
+                @if (fc["shipTypeOther"].touched && fc["shipTypeOther"].errors?.['minlength']) {
+                    {{ t('shipTypeMinLength') }}
+                }
+                @else if (fc["shipTypeOther"].touched && fc["shipTypeOther"].errors?.['maxlength']) {
+                    {{ t('shipTypeMaxLength') }}
+                }
+                @else {
+                    &nbsp;
+                }
+            </small>
+        </div>
+        <div class="field" [ngClass]="{'highlight': hasDifference('nextPort')}">
+            <label for="nextPort">{{ t('nextPort') }} *</label>
+            <input id="nextPort" type="text" pInputText formControlName="nextPort" [ngClass]="{'ng-invalid ng-dirty': fc['nextPort'].touched && fc['nextPort'].invalid}">
+            <small class="error-message">
+                @if (fc["nextPort"].touched && fc["nextPort"].errors?.['required']) {
+                    {{ t('nextPortRequired') }}
+                }
+                @else if (fc["nextPort"].touched && fc["nextPort"].errors?.['maxlength']) {
+                    {{ t('nextPortMaxLength') }}
+                }
+                @else {
+                    &nbsp;
+                }
+            </small>
+        </div>
+        <div class="field" [ngClass]="{'highlight': hasDifference('eta')}">
+            <label for="eta">{{ t('eta') }} *</label>
+            <p-calendar
+                appendTo="body"
+                id="eta"
+                formControlName="eta"
+                [showIcon]="true"
+                [showTime]="true"
+                hourFormat="24"
+                dateFormat="dd/mm/yy"
+                (onInput)="recalculateCosts()"
+                (onSelect)="recalculateCosts()">
+            </p-calendar>
+            <small class="error-message">
+                @if (fc["eta"].touched && fc["eta"].errors?.['required']) {
+                    {{ t('etaRequired') }}
+                }
+                @else if (estimatedDateFieldsTouched && form().errors?.['estimatedEarlierThan']) {
+                    {{ t('etaInvalid') }}
+                }
+                @else {
+                    &nbsp;
+                }
+            </small>
+        </div>
+        <div class="field" [ngClass]="{'highlight': hasDifference('aisArrival')}" *ngIf="showAisTimes()">
+            <label for="aisArrival">
+                {{ t('aisArrival') }}
+                <i class="pi pi-question-circle" [pTooltip]="t('aisEditingTooltip')" *ngIf="showAisTooltips()"></i>
+            </label>
+            <p-calendar
+                appendTo="body"
+                id="aisArrival"
+                formControlName="aisArrival"
+                [showIcon]="true"
+                [showTime]="true"
+                hourFormat="24"
+                dateFormat="dd/mm/yy"
+                (onInput)="recalculateCosts()"
+                (onSelect)="recalculateCosts()">
+            </p-calendar>
+            <small class="error-message">
+                @if (aisDateFieldsTouched && form().errors?.['aisEarlierThan']) {
+                    {{ t('aisArrivalInvalid') }}
+                }
+                @else {
+                    &nbsp;
+                }
+            </small>
+        </div>
+    </div>
+
+    <div class="form-col">
+        <div class="field" [ngClass]="{'highlight': hasDifference('maxDraftArrival')}">
+            <label for="maxDraftArrival">{{ t('draftArrival') }} *</label>
+            <p-inputNumber id="maxDraftArrival" formControlName="maxDraftArrival" [minFractionDigits]="2" [ngClass]="{'ng-invalid ng-dirty': fc['maxDraftArrival'].touched && fc['maxDraftArrival'].invalid}"></p-inputNumber>
+            <small class="error-message">
+                @if (fc["maxDraftArrival"].touched && fc["maxDraftArrival"].errors?.['required']) {
+                    {{ t('draftArrivalRequired') }}
+                }
+                @else if (fc["maxDraftArrival"].touched && fc["maxDraftArrival"].errors?.['min']) {
+                    {{ t('draftArrivalInvalid') }}
+                }
+                @else {
+                    &nbsp;
+                }
+            </small>
+        </div>
+        <div class="field" [ngClass]="{'highlight': hasDifference('maxDraftDeparture')}">
+            <label for="maxDraftDeparture">{{ t('draftDeparture') }} *</label>
+            <p-inputNumber id="maxDraftDeparture" formControlName="maxDraftDeparture" [minFractionDigits]="2" [ngClass]="{'ng-invalid ng-dirty': fc['maxDraftDeparture'].touched && fc['maxDraftDeparture'].invalid}"></p-inputNumber>
+            <small class="error-message">
+                @if (fc["maxDraftDeparture"].touched && fc["maxDraftDeparture"].errors?.['required']) {
+                    {{ t('draftDepartureRequired') }}
+                }
+                @else if (fc["maxDraftDeparture"].touched && fc["maxDraftDeparture"].errors?.['min']) {
+                    {{ t('draftDepartureInvalid') }}
+                }
+                @else {
+                    &nbsp;
+                }
+            </small>
+        </div>
+        <div class="field" [ngClass]="{'highlight': hasDifference('grossTonnage')}">
+            <label for="grossTonnage">{{ t('grossTonnage') }} *</label>
+            <p-inputNumber id="grossTonnage" formControlName="grossTonnage" [minFractionDigits]="getUnitData('ton').decimalPlaces" [maxFractionDigits]="getUnitData('ton').decimalPlaces" (onBlur)="fc['grossTonnage'].setValue(NoaComponent.validateStep(fc['grossTonnage'].value, getUnitData('ton').stepSize))" [ngClass]="{'ng-invalid ng-dirty': fc['grossTonnage'].touched && fc['grossTonnage'].invalid}" (onInput)="recalculateCosts()" [suffix]="'noa.shipDetails.tons' | transloco"></p-inputNumber>
+            <small class="error-message">
+                @if (fc["grossTonnage"].touched && fc["grossTonnage"].errors?.['required']) {
+                    {{ t('grossTonnageRequired') }}
+                }
+                @else if (fc["grossTonnage"].touched && fc["grossTonnage"].errors?.['min']) {
+                    {{ t('grossTonnageInvalid') }}
+                }
+                @else {
+                    &nbsp;
+                }
+            </small>
+        </div>
+        <div class="field" [ngClass]="{'highlight': hasDifference('netTonnage')}">
+            <label for="netTonnage">{{ t('netTonnage') }} *</label>
+            <p-inputNumber id="netTonnage" formControlName="netTonnage" [minFractionDigits]="getUnitData('ton').decimalPlaces" [maxFractionDigits]="getUnitData('ton').decimalPlaces" (onBlur)="fc['grossTonnage'].setValue(NoaComponent.validateStep(fc['grossTonnage'].value, getUnitData('ton').stepSize))" [ngClass]="{'ng-invalid ng-dirty': fc['netTonnage'].touched && fc['netTonnage'].invalid}" [suffix]="'noa.shipDetails.tons' | transloco"></p-inputNumber>
+            <small class="error-message">
+                @if (fc["netTonnage"].touched && fc["netTonnage"].errors?.['required']) {
+                    {{ t('netTonnageRequired') }}
+                }
+                @else if (fc["netTonnage"].touched && fc["netTonnage"].errors?.['min']) {
+                    {{ t('netTonnageInvalid') }}
+                }
+                @else {
+                    &nbsp;
+                }
+            </small>
+        </div>
+        <div class="field" [ngClass]="{'highlight': hasDifference('deadweight')}">
+            <label for="deadweight">{{ t('deadweight') }} *</label>
+            <p-inputNumber id="deadweight" formControlName="deadweight" [minFractionDigits]="getUnitData('ton').decimalPlaces" [maxFractionDigits]="getUnitData('ton').decimalPlaces" (onBlur)="fc['grossTonnage'].setValue(NoaComponent.validateStep(fc['grossTonnage'].value, getUnitData('ton').stepSize))" [ngClass]="{'ng-invalid ng-dirty': fc['deadweight'].touched && fc['deadweight'].invalid}" [suffix]="'noa.shipDetails.tons' | transloco"></p-inputNumber>
+            <small class="error-message">
+                @if (fc["deadweight"].touched && fc["deadweight"].errors?.['required']) {
+                    {{ t('deadweightRequired') }}
+                }
+                @else if (fc["deadweight"].touched && fc["deadweight"].errors?.['min']) {
+                    {{ t('deadweightInvalid') }}
+                }
+                @else {
+                    &nbsp;
+                }
+            </small>
+        </div>
+        <div class="field">
+            <label for="length" [ngClass]="{'highlight': hasDifference('length')}">{{ t('length') }} *</label>
+            <p-inputNumber id="length" formControlName="length" [minFractionDigits]="2" [ngClass]="{'ng-invalid ng-dirty': fc['length'].touched && fc['length'].invalid}" (onInput)="recalculateCosts()" [suffix]="'noa.shipDetails.meters' | transloco"></p-inputNumber>
+            <small class="error-message">
+                @if (fc["length"].touched && fc["length"].errors?.['required']) {
+                    {{ t('lengthRequired') }}
+                }
+                @else if (fc["length"].touched && fc["length"].errors?.['min']) {
+                    {{ t('lengthInvalid') }}
+                }
+                @else {
+                    &nbsp;
+                }
+            </small>
+        </div>
+        <div class="field" [ngClass]="{'highlight': hasDifference('ownerName')}">
+            <label for="ownerName">{{ t('ownerName') }} *</label>
+            <input id="ownerName" type="text" pInputText formControlName="ownerName" [ngClass]="{'ng-invalid ng-dirty': fc['ownerName'].touched && fc['ownerName'].invalid}">
+            <small class="error-message">
+                @if (fc["ownerName"].touched && fc["ownerName"].errors?.['required']) {
+                    {{ t('ownerNameRequired') }}
+                }
+                @else if (fc["ownerName"].touched && fc["ownerName"].errors?.['minlength']) {
+                    {{ t('ownerNameMinLength') }}
+                }
+                @else if (fc["ownerName"].touched && fc["ownerName"].errors?.['maxlength']) {
+                    {{ t('ownerNameMaxLength') }}
+                }
+                @else {
+                    &nbsp;
+                }
+            </small>
+        </div>
+        <div class="field" [ngClass]="{'highlight': hasDifference('etd')}">
+            <label for="etd">{{ t('etd') }} *</label>
+            <p-calendar
+                #etdCal
+                appendTo="body"
+                id="etd"
+                formControlName="etd"
+                [showIcon]="true"
+                [showTime]="true"
+                hourFormat="24"
+                dateFormat="dd/mm/yy"
+                [minDate]="form().get('eta')?.value"
+                [keepInvalid]="true"
+                (onInput)="recalculateCosts()"
+                (onSelect)="recalculateCosts()"
+                (onShow)="setCalendarMonth(etdCal, 'eta')">
+            </p-calendar>
+            <small class="error-message">
+                @if (fc["etd"].touched && fc["etd"].errors?.['required']) {
+                    {{ t('etdRequired') }}
+                }
+                @else if (estimatedDateFieldsTouched && form().errors?.['estimatedEarlierThan']) {
+                    {{ t('etdInvalid') }}
+                }
+                @else {
+                    &nbsp;
+                }
+            </small>
+        </div>
+        <div class="field" [ngClass]="{'highlight': hasDifference('aisDeparture')}" *ngIf="showAisTimes()">
+            <label for="aisDeparture">
+                {{ t('aisDeparture') }}
+                <i class="pi pi-question-circle" [pTooltip]="t('aisEditingTooltip')" *ngIf="showAisTooltips()"></i>
+            </label>
+            <p-calendar
+                #aisDepCal
+                appendTo="body"
+                id="aisDeparture"
+                formControlName="aisDeparture"
+                [showIcon]="true"
+                [showTime]="true"
+                hourFormat="24"
+                dateFormat="dd/mm/yy"
+                [minDate]="form().get('aisArrival')?.value"
+                (onInput)="recalculateCosts()"
+                (onSelect)="recalculateCosts()"
+                (onShow)="setCalendarMonth(aisDepCal, 'aisArrival')">
+            </p-calendar>
+            <small class="error-message">
+                @if (aisDateFieldsTouched && form().errors?.['aisEarlierThan']) {
+                    {{ t('aisDepartureInvalid') }}
+                }
+                @else {
+                    &nbsp;
+                }
+            </small>
+        </div>
+    </div>
+</form>
+</div>

@@ -1,0 +1,38 @@
+p-table {
+    .action-col {
+        text-align: end;
+    }
+
+    .empty-message {
+        text-align: center;
+        padding: 2em;
+    }
+}
+
+.add-button {
+    margin-top: 1em;
+}
+
+.modal-field {
+    min-width: 30em;
+    margin: 1em 0;
+    display: flex;
+    gap: 3px;
+    flex-direction: column;
+    padding: 0 1em;
+
+
+    ::ng-deep {
+        .p-inputtext,
+        .p-dropdown,
+        .p-multiselect-label-container {
+            min-width: 30em;
+        }
+    }
+}
+
+.modal-buttons {
+    display: flex;
+    justify-content: end;
+    gap: 1em;
+}

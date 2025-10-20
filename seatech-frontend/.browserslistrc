@@ -1,0 +1,26 @@
+# This file is used by the build system to adjust CSS and JS output to support the specified browsers below.
+
+# For additional information regarding the format and rule options, please see:
+
+# https://github.com/browserslist/browserslist#queries
+
+# For faster development builds, target modern browsers only
+
+# You can see what browsers were selected by your queries by running:
+
+# npx browserslist
+
+# Development (modern browsers for faster builds)
+
+last 1 Chrome version
+last 1 Firefox version
+last 1 Safari version
+last 1 Edge version
+
+# Production (uncomment below for production builds with broader support)
+
+# last 2 versions
+
+# not dead
+
+# not < 2%

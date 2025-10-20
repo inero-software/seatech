@@ -1,0 +1,70 @@
+<div class="form-container" *transloco="let t; prefix: 'noa.costsForm'">
+  <form [formGroup]="form()">
+    <div class="form-col">
+      <div class="field" [ngClass]="{'highlight': hasDifference('cargoOperations')}">
+        <label for="cargoOperations">{{ t('cargoOperations') }} *</label>
+        <p-dropdown id="cargoOperations" formControlName="cargoOperations" [options]="cargoOperationsOptions"
+                    [ngClass]="{'ng-invalid ng-dirty': fc['cargoOperations'].touched && fc['cargoOperations'].invalid}"
+                    [showClear]="true">
+          <ng-template let-item pTemplate="item">
+            <div>
+              <span>{{ ('cargoOperations.' + item) | transloco }}</span>
+            </div>
+          </ng-template>
+          <ng-template let-item pTemplate="selectedItem">
+            <div>
+              <span>{{ ('cargoOperations.' + item) | transloco }}</span>
+            </div>
+          </ng-template>
+        </p-dropdown>
+        <small class="error-message">
+          @if (fc['cargoOperations'].touched && fc['cargoOperations'].invalid) {
+            {{ t('cargoOperationsRequired') }}
+          } @else {
+            &nbsp;
+          }
+        </small>
+      </div>
+
+      <div class="field" [ngClass]="{'highlight': hasDifference('cargoOperationsNotes')}">
+        <label for="cargoOperationsNotes">{{ t('cargoOperationsNotes') }}</label>
+        <textarea
+          id="cargoOperationsNotes"
+          pInputTextarea
+          formControlName="cargoOperationsNotes"
+          rows="3">
+        </textarea>
+        <small class="error-message">
+          &nbsp;
+        </small>
+      </div>
+
+      <div class="field" [ngClass]="{'highlight': hasDifference('remarks')}">
+        <label for="remarks">{{ t('remarks') }}</label>
+        <textarea
+          id="remarks"
+          pInputTextarea
+          formControlName="remarks"
+          rows="3">
+        </textarea>
+
+        <small class="error-message">&nbsp;</small>
+      </div>
+
+      <div class="field" [ngClass]="{'highlight': hasDifference('services')}">
+        <label>{{ t('services') }}</label>
+        <app-cost-picker
+          [disabled]="awaiting() || readonly()"
+          [available]="availableServices()"
+          [selected]="selectedServices()"
+          (selectedChange)="selectedServicesChange.emit($event)"
+          [automaticallyManagedServiceTags]="automaticallyManagedServiceTags()"
+          [availableHeader]="t('availableServices')"
+          [selectedHeader]="t('selectedServices')"
+          [emptyMessage]="t('noServicesSelected')"
+          [shipDataForm]="shipDataForm()"
+        ></app-cost-picker>
+      </div>
+    </div>
+  </form>
+</div>

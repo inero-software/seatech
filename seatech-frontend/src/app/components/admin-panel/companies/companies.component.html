@@ -1,0 +1,55 @@
+<div class="section" *transloco="let t; prefix: 'admin.companies'">
+    <h3>{{ t('title') }}</h3>
+    <div class="companies-split">
+        <p-table [value]="companies()" paginator="true" [rows]="10" [loading]="loading">
+            <ng-template pTemplate="header">
+                <tr>
+                    <th class="name-col">{{ t('name') }}</th>
+                    <th class="name-col">{{ t('email') }}</th>
+                    <th class="action-col"></th>
+                </tr>
+            </ng-template>
+            <ng-template pTemplate="body" let-company>
+                <tr>
+                    <td class="name-col">{{ company.name }}</td>
+                    <td class="name-col">{{ company.emailAddress }}</td>
+                    <td class="action-col">
+                        <p-button icon="pi pi-pencil" [plain]="true" [text]="true" (onClick)="showEditModal(company)"></p-button>
+                        <p-button icon="pi pi-trash" [plain]="true" [text]="true" (onClick)="onDeleteCompany(company)"></p-button>
+                    </td>
+                </tr>
+            </ng-template>
+            <ng-template pTemplate="emptymessage">
+                <tr>
+                    <td colspan="3" class="empty-message">{{ t('noCompanies') }}</td>
+                </tr>
+            </ng-template>
+            <ng-template pTemplate="summary">
+                <p-button class="add-button" icon="pi pi-plus" [label]="t('create')" (onClick)="showAddModal()" [loading]="loading"></p-button>
+            </ng-template>
+        </p-table>
+    </div>
+</div>
+
+<p-dialog *transloco="let t; prefix: 'admin.companies'"
+    [header]="creatingNewCompany ? t('createFormHeader') : t('editFormHeader')" [modal]="true"
+    [visible]="creatingNewCompany || editingCompany !== null" [draggable]="false" [resizable]="false">
+    <ng-template pTemplate="closeicon">
+        <p-button icon="pi pi-times" [text]="true" [plain]="true" (click)="cancelModal()"></p-button>
+    </ng-template>
+
+    <form (submit)="submitModal()" [formGroup]="form">
+        <div class="modal-field">
+            <label for="name">{{ t('name') }}</label>
+            <input pInputText id="name" formControlName="name" />
+        </div>
+        <div class="modal-field">
+            <label for="email">{{ t('email') }}</label>
+            <input pInputText id="email" formControlName="email" />
+        </div>
+        <div class="modal-buttons">
+            <p-button [label]="'cancel' | transloco" [outlined]="true" (onClick)="cancelModal()" />
+            <p-button [label]="'submit' | transloco" type="submit" [disabled]="form.invalid" />
+        </div>
+    </form>
+</p-dialog>

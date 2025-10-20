@@ -1,0 +1,14 @@
+<table class="intervals-price-table" [class.invalid]="invalid()" *transloco="let t; prefix: 'pricing'">
+    <tr>
+        <th>{{ ('intervalNoaFields.' + intervalsNoaField()) | transloco }}</th>
+        <th></th>
+    </tr>
+    <tr *ngFor="let interval of intervals()">
+        <td>{{interval.from || '0'}} - {{interval.to || '∞'}}</td>
+        <td>{{interval.price}}</td>
+    </tr>
+    <tr>
+        <td>{{t('defaultPrice')}}</td>
+        <td>{{defaultPrice()}}</td>
+    </tr>
+</table>

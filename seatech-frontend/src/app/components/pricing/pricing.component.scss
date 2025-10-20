@@ -1,0 +1,210 @@
+:host::ng-deep {
+    .price-input {
+        width: 10em;
+    }
+
+    .quay-input {
+        width: 12em;
+    }
+
+    .interval-field-input {
+        display: block;
+
+        .p-dropdown {
+            width: 100%;
+        }
+    }
+
+    .interval-input input {
+        width: 8em;
+    }
+}
+
+.container {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+}
+
+.type-choice {
+    margin-bottom: 1em;
+    display: flex;
+    justify-content: center;
+}
+
+.name-col {
+    font-weight: bold;
+}
+
+.table {
+    flex: 1;
+    overflow: hidden;
+    margin: 1em;
+    margin-bottom: 0;
+}
+
+.intervals-table td {
+    padding: 0.5em;
+}
+
+.pi {
+    height: 1.8em;
+    width: 1.8em;
+    font-size: 1.2em;
+    cursor: pointer;
+    display: block;
+    padding: 0.4em;
+    border-radius: 50%;
+    transition: background-color 0.2s;
+}
+
+.action-icon:hover {
+    background-color: var(--secondary-color);
+}
+
+.edit-icon, .translate-icon, .disable-icon {
+    color: var(--primary-color);
+}
+
+tr.editing {
+    background-color: var(--grayed-out-color);
+}
+
+tr.planned {
+    background-color: var(--highlight-color);
+}
+
+tr.planned:not(.disabled)  td:not(:has(.input)):not(.disabled)  {
+    color: white;
+}
+
+tr.planned:not(.disabled) .action-icon:not(.disabled) {
+    color: white;
+}
+
+tr.disabled {
+    background-color: var(--grayed-out-color);
+    color: #0004;
+}
+
+.actions-bar {
+    display: flex;
+    justify-content: center;
+    gap: 1em;
+    border-top: 1px solid var(--primary-color);
+    width: 100%;
+    padding: 1em 0;
+}
+
+td:has(.input) {
+    padding: 0 1rem;
+}
+
+.name-col {
+    width: 20%;
+}
+
+.quays-col {
+    width: 10em;
+}
+
+.price-col {
+    width: 6em;
+}
+
+.edit-col, .cancel-col, .translation-edit-col {
+    min-width: 4.5em;
+    max-width: 4.5em;
+}
+
+.new-quays-col {
+    min-width: 14em;
+    max-width: 14em;
+}
+
+.new-price-col {
+    min-width: 12em;
+    max-width: 15em;
+}
+
+.charged-per-col, .new-charged-per-col {
+    min-width: 8em;
+}
+
+.conditions-col, .new-conditions-col {
+    min-width: 8em;
+
+}
+
+.multipliers-col {
+    min-width: 8em;
+}
+
+.new-multipliers-col {
+    min-width: 10em;
+}
+
+.horizontal-flex-td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.date-col {
+    min-width: 12em;
+    max-width: 12em;
+}
+
+.translation-segment {
+    border-bottom: 1px solid var(--grayed-out-color);
+    padding: 1em;
+    min-width: 30em;
+
+    textarea {
+        width: 100%;
+        resize: vertical;
+    }
+
+    h2 {
+        margin-top: 0;
+        color: var(--highlight-color);
+    }
+
+    h3 {
+        margin-top: 0.5em;
+        margin-bottom: 0.3em;
+    }
+}
+
+.create-field {
+    padding: 1em;
+
+    label {
+        display: block;
+        margin-bottom: 0.5em;
+    }
+
+    ::ng-deep {
+        .input {
+            width: 30em;
+        }
+        
+        textarea.input {
+            resize: vertical;
+        }
+    }
+
+}
+
+.error {
+    width: 30em;
+    height: 1em;
+    margin-top: 0.5em;
+    color: var(--red-500);
+}
+
+.horizontal-changes-li {
+    display: flex;
+    align-items: center;
+}

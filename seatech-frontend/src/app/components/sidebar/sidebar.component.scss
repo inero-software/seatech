@@ -1,0 +1,54 @@
+.active::ng-deep {
+    div {
+        background-color: var(--secondary-color);
+    }
+}
+
+.sidebar {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    padding: 0.25rem;
+
+    @media (max-width: 768px) {
+      padding: 0.2rem;
+    }
+}
+
+.cards {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    padding: 1rem;
+
+    @media screen and (max-width: 1024px) {
+        flex-direction: row;
+        justify-content: space-evenly;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        padding: 0.2rem;
+
+        app-card {
+          flex: 1;
+          max-width: 40%;
+          text-align: center;
+        }
+    }
+}
+
+.banner img {
+    width: 100%;
+    height: auto;
+}
+
+@media screen and (max-width: 1024px) {
+    .banner {
+        display: none;
+    }
+}
+
+@media (max-width: 768px) {
+  .mobile-invisible {
+    display: none;
+  }
+}

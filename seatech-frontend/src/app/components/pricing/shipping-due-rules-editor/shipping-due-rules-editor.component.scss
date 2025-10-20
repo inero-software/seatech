@@ -1,0 +1,45 @@
+.shipping-due-rules-table::ng-deep {
+    margin: 1em;
+
+    td {
+        padding: 0.5em;
+    }
+
+    .p-dropdown {
+        width: 8em;
+    }
+
+    .p-inputtext {
+        width: 8em;
+    }
+
+    .empty-message {
+        text-align: center;
+        color: var(--grayed-out-color);
+        padding: 1em;
+    }
+}
+
+.center {
+    display: flex;
+    justify-content: center;
+}
+
+.pi {
+    height: 1.8em;
+    width: 1.8em;
+    font-size: 1.2em;
+    cursor: pointer;
+    display: block;
+    padding: 0.4em;
+    border-radius: 50%;
+    transition: background-color 0.2s;
+}
+
+.select-button {
+    margin-top: 1em;
+}
+
+.table-caption {
+    text-align: center;
+}

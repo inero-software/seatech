@@ -1,0 +1,148 @@
+table {
+  width: 100%;
+  table-layout: fixed;
+}
+
+.reservations-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.calendar-component {
+  @media (max-width: 768px) {
+    overflow-y: visible;
+  }
+  overflow-y: auto;
+}
+
+.noa-details-container {
+  margin: 1rem 0;
+  overflow-y: auto;
+  border: 1px solid gray;
+  padding: 10px;
+  border-radius: 5px;
+}
+
+td {
+  border-right: 1px dotted #ccc;
+  padding: 5px;
+  width: 4vw;
+  max-width: 4vw;
+  min-width: 4vw;
+  word-wrap: break-word;
+}
+
+th {
+  width: 4vw;
+  max-width: 4vw;
+  min-width: 4vw;
+
+}
+
+.available {
+  background-color: white;
+  border: 1px solid black;
+}
+
+.unavailable {
+  background-color: grey;
+  border: 1px solid black;
+}
+
+.imo-header {
+  text-align: left;
+  padding: 4px;
+  font-size: xx-large;
+  font-weight: bold;
+  width: 40%;
+  color: var(--primary-color);
+}
+
+.calendar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.calendar-navigation {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.occupancy-cell {
+  position: relative;
+  height: 100%;
+
+}
+
+.occupancy-block {
+  position: absolute;
+  cursor: pointer;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  padding: 0 10px;
+  border-radius: .5rem;
+}
+
+.resize-handle {
+  width: 100%;
+  height: .4rem;
+  position: absolute;
+  left: 0;
+  cursor: ns-resize;
+  background-color: rgba(0, 0, 0, 0.1);
+}
+
+.resize-handle.top {
+  top: 0;
+}
+
+.resize-handle.bottom {
+  bottom: 0;
+}
+
+.hover-block {
+  position: absolute;
+  pointer-events: none;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background-color: rgba(0, 0, 0, 0.1);
+  z-index: 0;
+}
+
+.submit-button {
+  color: var(--primary-color) !important;
+}
+
+.submit-button-container {
+  padding: 1rem;
+  text-align: right;
+}
+
+:host ::ng-deep .p-datatable-wrapper {
+  overflow: clip;
+}
+
+:host ::ng-deep {
+  .p-tooltip {
+    max-width: fit-content;
+  }
+}
+
+.block-label {
+  width: inherit;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+}

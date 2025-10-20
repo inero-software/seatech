@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<body>
+    <div id="content">
+        <h3>Contact message send by user from SeaTech system</h3>
+
+        <p>
+            Author name: <span th:text="${name}"></span>
+        </p>
+        <p>
+            Email: <span th:text="${email}"></span>
+        </p>
+
+        <p>Message:</p>
+        <pre th:text="${message}"></pre>
+    </div>
+</body>
+
+</html>

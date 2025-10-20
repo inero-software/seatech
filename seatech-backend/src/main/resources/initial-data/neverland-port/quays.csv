@@ -1,0 +1,5 @@
+# id ; start ; end ; depth ; name
+  1  ; 1     ; 8   ; 5.5   ; North Pier
+  2  ; 9     ; 15  ; 8.2   ; Central Berth
+  3  ; 16    ; 22  ; 9.5   ; South Terminal
+  4  ; 23    ; 28  ; 6.8   ; East Dock

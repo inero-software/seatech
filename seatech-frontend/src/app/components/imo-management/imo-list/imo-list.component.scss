@@ -1,0 +1,90 @@
+p-table {
+  .empty-message {
+    text-align: center;
+    padding: 2em;
+  }
+
+  .p-datatable-wrapper {
+    overflow-x: auto;
+    max-width: 100%;
+  }
+
+  th, td {
+    font-size: 1rem;
+    padding: 0.5em;
+    word-break: break-word;
+  }
+}
+
+.add-button {
+  margin-top: 1em;
+  width: 100%;
+  min-width: 80px;
+}
+
+.error {
+  color: red;
+  margin: 0.5em 0;
+}
+
+tr {
+  overflow: hidden;
+  height: 14px;
+  white-space: nowrap;
+}
+
+.inputs-container {
+  display: flex;
+  gap: 1rem;
+  flex-grow: 1;
+  max-width: calc(100% - 20px);
+
+}
+
+.inputs-column {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 120px;
+  min-width: 120px;
+}
+
+.imo-col, .remark-col {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.remark-column {
+  flex: 2;
+}
+
+.remark-input {
+  height: 80%;
+
+  textarea {
+    min-height: 2em;
+    max-height: 6em;
+    font-size: 1rem;
+    resize: none;
+    width: 100%;
+    height: 100%
+  }
+}
+
+:host ::ng-deep .delete-button {
+  height: 0.5rem;
+  width: 2rem;
+}
+
+.imo-list {
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.table-container {
+  min-height: 60%;
+  width: calc(100% - 20px);
+}

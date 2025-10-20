@@ -1,0 +1,195 @@
+<div
+  *ngIf="!rendered"
+  class="h-full flex justify-content-center align-items-center"
+>
+  <p-progressSpinner
+    ariaLabel="loading"
+    strokeWidth="2"
+    styleClass="w-2rem h-2rem"
+  />
+</div>
+<div *ngIf="rendered && noa" class="h-full flex flex-column">
+  <p-toast />
+  <p-confirmDialog />
+  <p-tabView *transloco="let t; prefix: 'noaDetails'" [activeIndex]="openTab" (onChange)="changeTab($event)">
+    <p-tabPanel [header]="t('details')" [hidden]="openTab !== 0">
+      <ng-template pTemplate="content">
+        <h3>{{ t('noa', {berthNo: noa().berthNumber}) }}</h3>
+        <div [ngClass]="{ 'two-column': twoColumnLayout() }">
+          <div class="detail-item" id="cy-details-imo">
+            <strong>{{ t("imo") }}:</strong> {{ noa().ship.imo }}
+          </div>
+          <div class="detail-item" id="cy-details-vessel-name">
+            <strong>{{ t("vesselName") }}:</strong> {{ noa().ship.name }}
+          </div>
+          <div class="detail-item" id="cy-details-nationality-code">
+            <strong>{{ t("nCode") }}:</strong> {{ noa().ship.nationalityCode }}
+          </div>
+          <div class="detail-item" id="cy-details-owner-name">
+            <strong>{{ t("ownerName") }}:</strong> {{ noa().ship.owner }}
+          </div>
+          <div class="detail-item" id="cy-details-gross-tonnage">
+            <strong>{{ t("gross") }}:</strong> {{ noa().ship.grossTonnage }}
+          </div>
+          <div class="detail-item" id="cy-details-net-tonnage">
+            <strong>{{ t("net") }}:</strong> {{ noa().ship.netTonnage }}
+          </div>
+          <div class="detail-item" id="cy-details-deadweight">
+            <strong>{{ t("deadweight") }}:</strong> {{ noa().ship.deadweight }}
+          </div>
+          <div class="detail-item" id="cy-details-call-sign">
+            <strong>{{ t("callSign") }}:</strong> {{ noa().ship.callSign }}
+          </div>
+          <div class="detail-item" id="cy-details-ship-type">
+            <strong>{{ t("shipType") }}:</strong> {{ ('shipType.' + noa().ship.shipType) | transloco}}
+          </div>
+          <div class="detail-item" *ngIf="noa().ship.shipType == 'OTHER'">
+            <strong>{{ t("shipTypeOther") }}:</strong> {{ noa().ship.shipTypeOther }}
+          </div>
+          <div
+            *ngIf="this.selectedEntry()?.rejectionComment != null"
+            class="detail-item"
+            [pTooltip]="this.selectedEntry()?.rejectionComment"
+            id="cy-details-rejection-comment"
+          >
+            <strong>{{ t("comment") }}</strong> {{ this.selectedEntry()?.rejectionComment }}
+          </div>
+        </div>
+
+        <h3 *ngIf="selectedEntry()">{{ t('entry', {berthNo: selectedEntry()?.berthNumber}) }}</h3>
+        <div [ngClass]="{ 'two-column': twoColumnLayout() }" *ngIf="selectedEntry()">
+          <div class="detail-item" id="cy-details-max-draft-arr">
+            <strong>{{ t("draftArrival") }}:</strong>
+            {{ selectedEntry()!.maxDraftArrival }}
+          </div>
+          <div class="detail-item" id="cy-details-max-draft-dep">
+            <strong>{{ t("draftDeparture") }}:</strong>
+            {{ selectedEntry()!.maxDraftDeparture }}
+          </div>
+          <div class="detail-item" id="cy-details-last-port">
+            <strong>{{ t("lastPort") }}:</strong> {{ selectedEntry()!.lastPort }}
+          </div>
+          <div class="detail-item" id="cy-details-next-port">
+            <strong>{{ t("newxtPort") }}:</strong> {{ selectedEntry()!.nextPort }}
+          </div>
+          <div class="detail-item" id="cy-details-call-purpose">
+            <strong>{{ t("callPurpose") }}:</strong> {{ getPurposeOfCallText(selectedEntry()!.purpose) }}
+          </div>
+          <div class="detail-item" id="cy-details-cargo-operations">
+            <strong>{{ t("cargoOperations") }}:</strong>
+            {{ selectedEntry()!.cargoOperations ? ("cargoOperations." + selectedEntry()!.cargoOperations | transloco) : null }}
+          </div>
+          <div class="detail-item" id="cy-details-eta">
+            <strong>{{ t("eta") }}:</strong>
+            {{
+              selectedEntry()!.eta | date: "dd/MM/yyyy HH:mm" : getTimezoneOffset(selectedEntry()!.eta)
+            }}
+          </div>
+          <div class="detail-item" id="cy-details-etd">
+            <strong>{{ t("etd") }}:</strong>
+            {{
+              selectedEntry()!.etd | date: "dd/MM/yyyy HH:mm" : getTimezoneOffset(selectedEntry()!.etd)
+            }}
+          </div>
+          <div class="detail-item" *ngIf="selectedEntry()!.aisArrival" id="cy-details-ais-arrival">
+            <strong>{{ t("aisArrival") }}:</strong>
+            {{
+              selectedEntry()!.aisArrival | date: "dd/MM/yyyy HH:mm" : getTimezoneOffset(selectedEntry()!.aisArrival!)
+            }}
+          </div>
+          <div class="detail-item" *ngIf="selectedEntry()!.aisDeparture" id="cy-details-ais-departure">
+            <strong>{{ t("aisDeparture") }}:</strong>
+            {{
+              selectedEntry()!.aisDeparture | date: "dd/MM/yyyy HH:mm" : getTimezoneOffset(selectedEntry()!.aisDeparture!)
+            }}
+          </div>
+        </div>
+      </ng-template>
+    </p-tabPanel>
+    <p-tabPanel *ngIf="selectedProvisions().length > 0" [header]="t('services')" [hidden]="openTab !== 1">
+      <ng-template pTemplate="content">
+        @if (selectedServices().length == 0) {
+          <h3>{{ t("noServices") }}</h3>
+        }
+        <div [ngClass]="{ 'two-column': twoColumnLayout() }">
+          <ng-container *ngFor="let service of selectedServices()">
+            <div class="detail-item">
+              <strong
+                [ngClass]="{ 'limited-text': !twoColumnLayout() }"
+                [pTooltip]="service.costType.name"
+                tooltipPosition="left"
+                >{{ service.costType.name }}:</strong
+              >
+              <ng-container
+                *ngFor="let quantity of service.quantities; let i = index"
+              >
+                {{ quantity }} {{ service.costType.units[i]?.name ?? "" }}
+              </ng-container>
+            </div>
+          </ng-container>
+        </div>
+      </ng-template>
+    </p-tabPanel>
+    <p-tabPanel
+      *ngIf="selectedProvisions().length > 0"
+      [header]="t('commodityDues')"
+      [hidden]="openTab !== 2"
+    >
+      <ng-template pTemplate="content">
+        @if (
+          selectedCommodityDues().length == 0
+        ) {
+          <h3>{{ t("noCommodityDues") }}</h3>
+        }
+        <div [ngClass]="{ 'two-column': twoColumnLayout() }">
+          <ng-container *ngFor="let service of selectedCommodityDues()">
+            <div class="detail-item">
+              <strong
+                [ngClass]="{ 'limited-text': !twoColumnLayout() }"
+                [pTooltip]="service.costType.name"
+                tooltipPosition="left"
+                >{{ service.costType.name }}:</strong
+              >
+              <ng-container
+                *ngFor="let quantity of service.quantities; let i = index"
+              >
+                {{ quantity }} {{ service.costType.units[i]?.name ?? "" }}
+              </ng-container>
+            </div>
+          </ng-container>
+        </div>
+      </ng-template>
+    </p-tabPanel>
+  </p-tabView>
+
+  <div *ngIf="readonly()" class="button-container">
+    <!-- <button pButton type="button" outlined="true" [label]="'noaDetails.exportPdf' | transloco" (click)="exportToPdf()"></button> -->
+    <button
+      pButton
+      type="button"
+      severity="info"
+      [label]="preview() ? ('preview' | transloco) : ('edit' | transloco)"
+      (click)="onEditNoA.emit()"
+      class="highlight-button"
+      id="cy-noa-edit-button"
+    ></button>
+    @if (selectedEntry()) {
+      <button pButton
+              type="button"
+              severity="info"
+              [label]="('noa.invoice' | transloco)"
+              (click)="showInvoiceDialog()"
+              class="highlight-button"
+              id="cy-invoice-button"
+      ></button>
+      <app-noa-invoice-dialog
+        [visible]="displayInvoiceDialog"
+        [allCostTypes]="costTypes"
+        [invoiceDues]="selectedEntry()!.invoiceDues!"
+        [companyName]="noa().companyName"
+        [vesselName]="noa().ship.name"
+        (onHide)="displayInvoiceDialog = false">
+      </app-noa-invoice-dialog>
+    }
+  </div>
+</div>

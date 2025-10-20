@@ -1,0 +1,70 @@
+.form-container {
+  display: flex;
+}
+
+.form-grid {
+  flex: 0 0 80%;
+}
+
+.details-container {
+  flex: 0 0 20%;
+  overflow-y: auto;
+}
+
+:host .field.highlight {
+  label,
+  input,
+  ::ng-deep * .p-inputtext, {
+    color: red !important;
+  }
+}
+
+p-autoComplete::ng-deep {
+  .p-autocomplete {
+    width: 100%;
+  }
+}
+
+::ng-deep .p-autocomplete-panel:has(.p-autocomplete-empty-message) {
+  display: none; // don't display anything when the user enters a custom purpose
+}
+
+p-table::ng-deep .commodities-table {
+  border-radius: 5px; 
+  border: 1px solid #ddd;
+  overflow: hidden;
+
+  td {
+    padding: 1em 0.5em;
+  }
+
+  .cargo-type-dropdown {
+    width: 15em;
+  }
+
+  .cargo-amount-input {
+    width: 8em;
+  }
+
+  .cargo-direction-select {
+    white-space: nowrap;
+
+    p-button {
+      padding: 0.75em;
+    }
+  }
+
+  .recipient-input {
+    width: 13em;
+  }
+}
+
+.switch-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+
+  ::ng-deep .p-inputswitch-slider {
+    background: var(--primary-color);
+  }
+}

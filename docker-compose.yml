@@ -1,0 +1,139 @@
+x-keycloak: &keycloak
+  build: keycloak
+  ports:
+    - "8080:8080"
+    - "5005:5005"
+  healthcheck:
+    test: "curl -f http://localhost:8080 || exit 1"
+    start_period: 10s
+  depends_on:
+    - db-postgres-keycloak
+  networks:
+    - seatech_net
+
+x-common-variables: &common-variables
+  KC_BOOTSTRAP_ADMIN_USERNAME: admin
+  KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+  KC_HOSTNAME_STRICT: "false"
+  KC_HTTP_ENABLED: 'true'
+  KC_LOG_LEVEL: "INFO,io.quarkus.http.access-log:DEBUG"
+  KC_DB: postgres
+  KC_DB_URL_HOST: db-postgres-keycloak
+  KC_DB_USERNAME: keycloak
+  KC_DB_PASSWORD: k3yc10k_p@55w0rd
+  KC_DB_SCHEMA: public
+  QUARKUS_HTTP_ACCESS_LOG_ENABLED: 'true'
+  DEBUG: 'true'
+  DEBUG_PORT: '*:5005'
+  DEBUG_SUSPEND: 'n'
+
+services:
+  keycloak:
+    <<: *keycloak
+    environment:
+      <<: *common-variables
+    profiles: [ "deps" ]
+    volumes:
+      - ./keycloak/local/import/seatech-realm.json:/opt/keycloak/data/import/realm.json
+    ports:
+      - "8080:8080"
+    command: start --optimized --import-realm
+
+  keycloak-theme-dev: # for theme development (disables theme caching)
+    <<: *keycloak
+    environment:
+      <<: *common-variables
+      KC_SPI_THEME_CACHE_THEMES: false
+      KC_SPI_THEME_CACHE_TEMPLATES: false
+      KC_SPI_THEME_STATIC_MAX_AGE: -1
+    profiles: [ "theme-dev" ]
+    volumes:
+      - ./keycloak/local/import/seatech-realm.json:/opt/keycloak/data/import/realm.json
+      - ./keycloak/themes/seatech:/opt/keycloak/themes/seatech
+    command: start-dev --import-realm
+
+  keycloak-realm-export:
+    <<: *keycloak
+    environment:
+      <<: *common-variables
+    profiles: [ "realm-export" ]
+    volumes:
+      - ./keycloak/local/import:/tmp/realm-export
+    command: export --optimized --users realm_file --dir /tmp/realm-export/
+
+  db-postgres-back-end:
+    profiles: [ "deps", "theme-dev" ]
+    image: postgres:15
+    environment:
+      POSTGRES_USER: pgsql_user
+      POSTGRES_PASSWORD: s3cr3t_p@ssw0rd
+      POSTGRES_DB: seatech
+    ports:
+      - "127.0.0.1:5432:5432"
+    networks:
+      - seatech_net
+
+  db-postgres-keycloak:
+    profiles: [ "deps", "theme-dev", "realm-export" ]
+    image: postgres:15
+    environment:
+      POSTGRES_USER: keycloak
+      POSTGRES_PASSWORD: k3yc10k_p@55w0rd
+      POSTGRES_DB: keycloak
+    networks:
+      - seatech_net
+
+  seatech-backend:
+    build: 
+      context: .
+      dockerfile: seatech-backend/Dockerfile
+      args:
+        - MAVEN_SETTINGS=${MAVEN_SETTINGS:-ci_settings.xml}
+        - CI_JOB_TOKEN=${CI_JOB_TOKEN}
+        - AUTH_TOKEN_HEADER_NAME=${AUTH_TOKEN_HEADER_NAME:-Job-Token}
+    profiles: [ "app" ]
+    restart: "no"
+    environment:
+      - KEYCLOAK_CLIENT_UUID=984d5123-9c2a-40ce-9557-3710abb9e637
+      - KEYCLOAK_CLIENT_SECRET=rQkUikBYcKn1lANM4YsRutpX4QRrUVWv
+      - PORT_NAME=${PORT_NAME:-neverland-port}
+    ports:
+      - "127.0.0.1:9090:9090"
+    networks:
+      - seatech_net
+    extra_hosts:
+      - "keycloak.seatech:host-gateway"
+
+  seatech-frontend:
+    build:
+      context: seatech-frontend
+      args:
+        - ANGULAR_BUILD_CONFIGURATION=${ANGULAR_BUILD_CONFIGURATION:-local-neverland-port}
+    profiles: [ "app" ]
+    restart: "no"
+    depends_on:
+      - seatech-backend
+    environment:
+      - API_URL=http://seatech-backend:9090
+    ports:
+      - "4200:80"
+    networks:
+      - seatech_net
+    extra_hosts:
+      - "keycloak.seatech:host-gateway"
+
+  mailhog:
+    profiles: [ "deps", "theme-dev" ]
+    image: mailhog/mailhog
+    ports:
+      - 1025:1025 # smtp server
+      - 8025:8025 # web ui
+    networks:
+      - seatech_net
+
+networks:
+  seatech_net:
+    ipam:
+      driver: default
+      config:
+        - subnet: "172.16.236.0/24"

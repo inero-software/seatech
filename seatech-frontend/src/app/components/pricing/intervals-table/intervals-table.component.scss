@@ -1,0 +1,35 @@
+:host::ng-deep {
+    .interval-field-input {
+        display: block;
+
+        .p-dropdown {
+            width: 100%;
+        }
+    }
+
+    .interval-input input {
+        width: 8em;
+    }
+
+    td {
+        padding: 0.5em;
+    }
+}
+
+.pi {
+    height: 1.8em;
+    width: 1.8em;
+    font-size: 1.2em;
+    cursor: pointer;
+    display: block;
+    padding: 0.4em;
+    border-radius: 50%;
+    transition: background-color 0.2s;
+}
+
+.error {
+    width: 30em;
+    height: 1em;
+    margin-top: 0.5em;
+    color: var(--red-500);
+}

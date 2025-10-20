@@ -1,0 +1,87 @@
+<div class="reservations-container" *transloco="let t; prefix: 'calendar.reservations'">
+  <p-toast></p-toast>
+
+  <div class="calendar-component">
+    <div class="calendar-header">
+      <div *ngIf="noa" class="imo-header">{{ t('imo') + " " + noa.ship.imo }}</div>
+      <p-calendar #calendar [(ngModel)]="currentDate" view="month" dateFormat="MM yy"
+                  (onSelect)="generateDaysOfWeek(); fetchBollardOccupancy(); "/>
+    </div>
+
+    <p-table [value]="bollardOccupancy" [rows]="7">
+      <ng-template pTemplate="header">
+        <tr>
+          <th>
+            <button pButton type="button" class="p-button-outlined" icon="pi pi-chevron-left" (click)="changeDate(-1)"
+                    [text]="true"></button>
+          </th>
+          <th *ngFor="let day of daysOfWeek" style="text-align: center">
+            <div>{{ day.getDate() }}</div>
+            <div>{{ day | localizedDate: 'EEE' }}</div>
+          </th>
+          <th>
+            <button pButton type="button" class="p-button-outlined" icon="pi pi-chevron-right" [text]="true"
+                    (click)="changeDate(1)"></button>
+          </th>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-rowData let-rowIndex="rowIndex">
+        <tr #row *ngIf="rowData.bollard != undefined">
+          <td>{{ t('bollardPrefix') + rowData.bollard }}</td>
+          <td *ngFor="let day of daysOfWeek" class="occupancy-cell"
+              [ngStyle]="{'background-color': blockedBollards && blockedBollards.includes(rowData.bollard) ? 'lightgray' : ''}"
+              (mouseover)="onMouseOver(rowData.bollard, day)"
+              (mouseleave)="onMouseLeave()"
+              (click)="onCellClick(rowData.bollard, day)">
+            <ng-container *ngFor="let occ of getOccupancy(rowData.bollard, day)">
+              <div *ngIf="occ.noa && isFirstCell(rowData.bollard, day, occ.entry)"
+                   class="occupancy-block"
+                   [ngStyle]="getOccupancyStyle(occ.entry, day)"
+                   pTooltip="{{ getTooltipText(occ, t) }}"
+                   tooltipPosition="right"
+                   tooltipStyleClass="custom-tooltip"
+                   (contextmenu)="onContextMenu($event, rowData.bollard, day)">
+                <span class="block-label">{{ occ.noa?.ship?.name }}</span>
+              </div>
+              <div
+                *ngIf="occ.entry && isFirstCell(rowData.bollard, day, occ.entry) && occ.entry?.bid === this.selectedEntry()?.bid"
+                class="occupancy-block"
+                [ngStyle]="getOccupancyStyle(occ.entry, day)"
+                cdkDrag
+                [cdkDragDisabled]="readonly"
+                [cdkDragData]="{ bollard: rowData.bollard, day: day }"
+                (cdkDragMoved)="onDragMoved($event)"
+                (cdkDragEnded)="onDragEnded($event)"
+                (contextmenu)="onRightClick($event, occ.entry)"
+                pTooltip="{{ getTooltipText(occ, t) }}"
+                tooltipPosition="right"
+                tooltipStyleClass="custom-tooltip"
+              >
+                <span class="block-label">{{ occ.noa?.ship?.name }}</span>
+                <div *ngIf="!readonly" class="resize-handle top" cdkDrag (cdkDragMoved)="onResizeMoved($event)"
+                     (cdkDragEnded)="onResizeEnded(rowData.bollard, day, 'top')"></div>
+                <div *ngIf="!readonly" class="resize-handle bottom" cdkDrag (cdkDragMoved)="onResizeMoved($event)"
+                     (cdkDragEnded)="onResizeEnded(occ.entry?.bollardTo!, day, 'bottom')">
+                </div>
+              </div>
+            </ng-container>
+            <div *ngIf="!readonly && hoveredBollard === rowData.bollard && hoveredDay === day && isDateMatch(day)"
+                 class="hover-block"
+                 [ngStyle]="getHoverStyle(rowData.bollard, day)"></div>
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+    <div *ngIf="selectedNoa" class="noa-details-container">
+      <app-noa-details
+        *ngIf="selectedNoa"
+        [noa]="selectedNoa!.noa!"
+        [entry]="selectedNoa!.entry!"
+        [twoColumnLayout]="true"
+      ></app-noa-details>
+
+    </div>
+  </div>
+</div>
+
+<p-contextMenu #cm [model]="items"/>

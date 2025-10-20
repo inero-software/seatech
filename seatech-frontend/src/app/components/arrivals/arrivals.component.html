@@ -1,0 +1,189 @@
+<app-layout-with-header *transloco="let t; prefix: 'arrivals'">
+  <p-toast></p-toast>
+
+  <div class="container">
+    <p-treeTable
+      #table
+      [value]="treeNodes()"
+      [paginator]="true"
+      [rows]="criteria.pageSize"
+      [totalRecords]="totalElements"
+      [lazy]="true"
+      (onLazyLoad)="loadNoaList($event)"
+      class="arrivals-list"
+      [sortOrder]="defaultSortOrder"
+      [loading]="loading"
+      [globalFilterFields]="['status', 'berthNumber', 'vesselName']"
+      selectionMode="single"
+      (selectionChange)="selectNoa($event)"
+      [sortField]="defaultSortField"
+      [scrollable]="true"
+    >
+      <ng-template pTemplate="caption">
+        <div class="filter-container">
+          <p-dropdown
+            [options]="dateRangeOptions"
+            [(ngModel)]="selectedDateRange"
+            [scrollHeight]="'200'"
+            (onChange)="onDateRangeChange($event)"
+            appendTo="body"
+            [pTooltip]="t('dateRangeTooltip')"
+            tooltipPosition="bottom"
+            [showDelay]="400"
+          >
+            <ng-template let-item pTemplate="selectedItem">
+              <div>
+                {{ item.value !== "custom" ? t(item.value) : item.label }}
+              </div>
+            </ng-template>
+            <ng-template let-option pTemplate="item">
+              @if (option.value !== "custom") {
+                <div>
+                  {{ t(option.value) }}
+                </div>
+              }
+              @if (option.value === "custom") {
+                <div (click)="$event.stopPropagation()">
+                  <p-calendar
+                    [inline]="true"
+                    (onSelect)="onDateRangeSelect()"
+                    [(ngModel)]="dateRange"
+                    selectionMode="range"
+                    dateFormat="dd/mm/yy"
+                  ></p-calendar>
+                </div>
+              }
+            </ng-template>
+          </p-dropdown>
+          <div class="search-container">
+            <i class="pi pi-search"></i>
+            <input
+              type="text"
+              pInputText
+              [placeholder]="t('filter')"
+              [(ngModel)]="globalFilter"
+              (input)="table.filterGlobal($any($event.target).value, 'contains')"
+            />
+          </div>
+        </div>
+      </ng-template>
+      <ng-template pTemplate="header">
+        <tr>
+          <th class="status-col">
+            {{ t("status") }}
+            <p-multiSelect
+                class="hidden-multiselect"
+                [(ngModel)]="selectedStates" 
+                [options]="allStates()" 
+                [showHeader]="false" 
+                (onChange)="filterStates()" 
+                (onClear)="selectedStates.set([]); filterStates();"
+                appendTo="body"
+                [dropdownIcon]="selectedStates().length == 0 ? 'pi pi-filter' : 'pi pi-filter-fill'"
+                [showClear]="true"
+            >
+              <ng-template let-option pTemplate="item">
+                {{ ('states.name.' + option) | transloco }}
+              </ng-template>
+            </p-multiSelect>
+          </th>
+          <th ttSortableColumn="update_date" class="update-col">
+            {{ t("updated") }}
+            <p-treeTableSortIcon field="update_date"></p-treeTableSortIcon>
+          </th>
+          <th ttSortableColumn="berth_number" class="berthNo-col">
+            {{ t("berthNumber") }}
+            <p-treeTableSortIcon field="berth_number"></p-treeTableSortIcon>
+          </th>
+          <th ttSortableColumn="eta" class="eta-col">
+            {{ t("eta") }}
+            <p-treeTableSortIcon field="eta"></p-treeTableSortIcon>
+          </th>
+          <th ttSortableColumn="etd" class="etd-col">
+            {{ t("etd") }}
+            <p-treeTableSortIcon field="etd"></p-treeTableSortIcon>
+          </th>
+          <th ttSortableColumn="vessel_name" class="vessel-col">
+            {{ t("vesselName") }}
+            <p-treeTableSortIcon field="vessel_name"></p-treeTableSortIcon>
+          </th>
+          <th ttSortableColumn="quay" class="quay-col">
+            {{ t("quay") }}
+            <p-treeTableSortIcon field="quay"></p-treeTableSortIcon>
+          </th>
+          <th ttSortableColumn="issuer" class="issuer-col">
+            {{ t("issuedBy") }}
+            <p-treeTableSortIcon field="issuer"></p-treeTableSortIcon>
+          </th>
+          <th class="buttons-col"></th>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-rowNode>
+        @let rowData = rowNode.node.data;
+
+        <tr [ttSelectableRow]="rowNode" [class.entry-row]="rowData.isEntry">
+          <td
+            class="status-col cy-state-{{ rowData.state.toLowerCase() }}"
+            [ngStyle]="{ color: getNoaStateColor(rowData.state) }"
+            title="{{ rowData.state ? ('states.desc.' + rowData.state | transloco) : '' }}"
+          >
+            <div>
+              @if (rowNode.node.children?.length > 1) {
+                <p-treeTableToggler [rowNode]="rowNode"/>
+              }
+              @else {
+                <!-- placeholder for treeTableToggler -->
+                <span class="p-treetable-toggler"></span>
+              }
+              <span *ngIf="rowData.state" class="status-text">{{ "states.name." + rowData.state | transloco }}</span>
+              @if (rowData.inPort) {
+                <app-icon filename="anchor"></app-icon>
+              }
+              @else {
+                <!-- placeholder for anchor icon -->
+                <span style="width: 1em;"></span>
+              }
+            </div>
+          </td>
+          <td class="update-col">{{ rowData.updateDate | date: "dd/MM/yyyy" }}</td>
+          <td class="berthNo-col">{{ rowData.berthNumber }}</td>
+          <td class="eta-col">{{ rowData.eta | date: "dd/MM/yyyy" }}</td>
+          <td class="etd-col">{{ rowData.etd | date: "dd/MM/yyyy" }}</td>
+          <td class="vessel-col">{{ rowData.vesselName }}</td>
+          <td class="quay-col">{{ rowData.quay }}</td>
+          <td class="issuer-col">{{ rowData.issuer }}</td>
+          <td class="buttons-col">
+            <button
+              pButton
+              size="small"
+              icon="pi pi-pen-to-square"
+              class="mobile-invisible p-0"
+              text="true"
+              (click)="$event.stopPropagation(); navigateToNoa(rowNode.node)"
+            ></button>
+          </td>
+        </tr>
+      </ng-template>
+    </p-treeTable>
+
+    <p-sidebar
+      [visible]="!!selectedNoa"
+      position="right"
+      (onHide)="selectNoa(null)"
+      styleClass="w-30rem"
+      [modal]="false"
+    >
+      <ng-template pTemplate="content">
+        <app-noa-details
+          *ngIf="selectedNoa"
+          [noa]="selectedNoa"
+          [entry]="selectedEntry"
+          [readonly]="true"
+          [preview]="!canEditEntry(selectedEntry)"
+          (onEditNoA)="navigateToNoa()"
+        >
+        </app-noa-details>
+      </ng-template>
+    </p-sidebar>
+  </div>
+</app-layout-with-header>

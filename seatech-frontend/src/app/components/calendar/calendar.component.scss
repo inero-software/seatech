@@ -1,0 +1,40 @@
+.container {
+  display: flex;
+  height: 65vh;
+  gap: 1rem;
+}
+
+.map {
+  width: 50%;
+  height: 90%;
+}
+
+.reservations {
+  background-color: rgba(255, 255, 255, 1);
+  /* Optional: to make the reservations semi-transparent */
+}
+
+.quay-cycler {
+  font-size: xx-large;
+  font-weight: bold;
+  margin-bottom: .5rem;
+
+  span {
+    padding: 1rem;
+    font-size: xx-large;
+    vertical-align: top;
+  }
+}
+
+.floating-warning {
+  position: absolute;
+  top: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1000;
+  width: max-content;
+  max-width: 100%;
+  pointer-events: none;
+  white-space: normal;
+  word-break: break-word;
+}
