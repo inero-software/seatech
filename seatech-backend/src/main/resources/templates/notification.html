@@ -5,6 +5,9 @@
     <div id="content">
         <h3 th:text="${header}"></h3>
         <pre th:text="${message}"></pre>
+        <div th:if="${screenshotImage}">
+            <img th:src="${screenshotImage}" alt="Screenshot" style="max-width: 100%; height: auto; margin: 20px 0;" />
+        </div>
         <a th:href="${clickHereLink}" th:text="${clickHereText}"></a>
     </div>
 </body>

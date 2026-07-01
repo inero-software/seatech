@@ -16,8 +16,8 @@ import { updateCostTypeTranslations } from '../utils/object-utils';
   providedIn: 'root'
 })
 export class CostTypeApiService {
-  private translocoService = inject(TranslocoService);
-  private httpClient = inject(HttpClient);
+  private readonly translocoService = inject(TranslocoService);
+  private readonly httpClient = inject(HttpClient);
 
   getCostTypes(category: CostCategory | undefined = undefined, excludeDisabled: boolean = false, bid: string | undefined = undefined) {
     let locale = this.translocoService.getActiveLang();
@@ -50,8 +50,8 @@ export class CostTypeApiService {
     return this.httpClient.post(`/api/cost-type`, costType);
   }
 
-  disableCostType(bid: String) {
-    return this.httpClient.post(`/api/cost-type/${bid}/disable`, {});
+  setCostTypeDisabled(bid: String, disable: boolean) {
+    return this.httpClient.put(`/api/cost-type/${bid}/disabled`, disable);
   }
 
   updateOrder(bids: String[]) {

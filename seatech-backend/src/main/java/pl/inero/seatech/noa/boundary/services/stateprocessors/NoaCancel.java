@@ -6,6 +6,7 @@ import pl.inero.commons.auth.boundary.AuthContext;
 import pl.inero.seatech.auth.entity.Roles;
 import pl.inero.seatech.auth.entity.UserData;
 import pl.inero.seatech.commons.utils.SafeAccess;
+import pl.inero.seatech.company.entity.Company;
 import pl.inero.seatech.noa.boundary.exceptions.NoaException;
 import pl.inero.seatech.noa.boundary.services.NoaService;
 import pl.inero.seatech.noa.control.repositories.EntryRepository;
@@ -20,6 +21,8 @@ import pl.inero.seatech.notifications.utils.NoaNotificationMessageUtil;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+
+import static pl.inero.seatech.auth.entity.Attributes.COMPANY_ATTRIBUTE_KEY;
 
 @Service
 public class NoaCancel extends NoaStateProcessor {
@@ -44,25 +47,31 @@ public class NoaCancel extends NoaStateProcessor {
         if (authContext.isUserInAnyRole(Roles.ROLE_SHIP_ADMIN, Roles.ROLE_SHIPPING_AGENT)) {
             UUID userId = UUID.fromString(authContext.getSubject());
             UUID issuerId = SafeAccess.getOrNull(entry.getIssuer(), UserData::getUserId);
-            if (!Objects.equals(issuerId, userId)) {
-                throw new NoaException(HttpStatus.FORBIDDEN, "You can only cancel your own NoAs.");
+
+            Long companyClaim = authContext.<Long>getJwtClaim(COMPANY_ATTRIBUTE_KEY);
+            Integer companyId = companyClaim != null ? companyClaim.intValue() : null;
+            Integer entryCompanyId = SafeAccess.getOrNull(entry.getIssuer(), iss -> SafeAccess.getOrNull(iss.getCompany(), Company::getId));
+
+            if (!Objects.equals(issuerId, userId) &&
+                    (entryCompanyId == null || companyId == null || !Objects.equals(entryCompanyId, companyId))) {
+                throw new NoaException(HttpStatus.FORBIDDEN, "noa.cancel.own.noas.only");
             }
 
             if (entry.getAisArrival() != null || entry.getAisDeparture() != null) {
-                throw new NoaException(HttpStatus.BAD_REQUEST, "Cannot cancel NoA regarding a vessel which arrived.");
+                throw new NoaException(HttpStatus.BAD_REQUEST, "noa.cancel.arrived.vessel.forbidden");
             }
 
             if (!cancellableByIssuer.contains(entry.getState())) {
-                throw new NoaException(HttpStatus.BAD_REQUEST, "Cannot cancel a NoA in this state.");
+                throw new NoaException(HttpStatus.BAD_REQUEST, "noa.cancel.state.invalid");
             }
         }
         else if (authContext.isUserInRole(Roles.ROLE_PORT_COORDINATOR)) {
             if (!cancellableByCoordinator.contains(entry.getState())) {
-                throw new NoaException(HttpStatus.BAD_REQUEST, "Cannot cancel a NoA in this state.");
+                throw new NoaException(HttpStatus.BAD_REQUEST, "noa.cancel.state.invalid");
             }
         }
         else {
-            throw new NoaException(HttpStatus.FORBIDDEN, "You are not allowed to cancel a NoA.");
+            throw new NoaException(HttpStatus.FORBIDDEN, "noa.cancel.forbidden");
         }
     }
 

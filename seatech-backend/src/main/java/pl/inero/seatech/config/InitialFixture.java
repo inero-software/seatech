@@ -10,16 +10,20 @@ import pl.inero.seatech.company.control.repositories.CompanyRepository;
 import pl.inero.seatech.company.entity.Company;
 import pl.inero.seatech.costtype.entity.*;
 import pl.inero.seatech.costtype.control.repositories.UnitRepository;
+import pl.inero.seatech.noa.control.repositories.CargoOperationsRepository;
+import pl.inero.seatech.noa.control.repositories.ShipTypeRepository;
+import pl.inero.seatech.noa.entity.CargoOperations;
+import pl.inero.seatech.noa.entity.ShipType;
 import pl.inero.seatech.quay.control.repositories.QuayRepository;
 import pl.inero.seatech.costtype.control.repositories.CostTypeRepository;
 import pl.inero.seatech.quay.entity.Quay;
 
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.time.YearMonth;
 import java.util.*;
 import java.nio.file.Paths;
 import java.util.stream.IntStream;
-
 
 @Log
 @Service
@@ -35,8 +39,11 @@ public class InitialFixture {
     private static final String INITIAL_DATA_DIR = "initial-data";
     private static final String QUAYS_FILENAME = "quays.csv";
     private static final String COST_TYPES_FILENAME = "cost_types.csv";
+    private static final String SHIP_TYPES_FILENAME = "ship_types.csv";
+    private static final String CARGO_OPERATIONS_FILENAME = "cargo_operations.csv";
     private static final String TEST_COMPANIES_PATH = "test-data/companies.csv";
-
+    private final CargoOperationsRepository cargoOperationsRepository;
+    private final ShipTypeRepository shipTypeRepository;
 
     @PostConstruct
     @Transactional
@@ -51,6 +58,17 @@ public class InitialFixture {
             companyRepository.saveAll(companies);
         }
 
+        // In the earlier versions, ShipType and CargoOperations were enums. The migration V32 sets up the dictionary
+        // tables with values from the enums, so that the existing instances remain unaffected. If we are setting up
+        // a new instance, delete the entries created by the migration and insert data from CSVs.
+        List<ShipType> shipTypes = loadShipTypes();
+        shipTypeRepository.deleteAll();
+        shipTypeRepository.saveAll(shipTypes);
+
+        cargoOperationsRepository.deleteAll();
+        List<CargoOperations> cargoOperations = loadCargoOperations();
+        cargoOperationsRepository.saveAll(cargoOperations);
+
         List<Quay> quays = loadQuays();
         quayRepository.saveAll(quays);
 
@@ -62,6 +80,7 @@ public class InitialFixture {
         }
 
         unitRepository.saveAll(units);
+
         List<CostType> costTypes = loadCostTypes(unitIndices, units, quays);
         costTypeRepository.saveAll(costTypes);
     }
@@ -70,6 +89,20 @@ public class InitialFixture {
         return CsvParsingUtils.loadCsv(TEST_COMPANIES_PATH, 1,
                 // parts = [name]
                 parts -> new Company(parts[0])
+        );
+    }
+
+    private List<ShipType> loadShipTypes() throws IOException {
+        return CsvParsingUtils.loadCsv(getInitialDataPath(SHIP_TYPES_FILENAME), 2,
+                // parts = [value, priority]
+                parts -> new ShipType(parts[0], Integer.parseInt(parts[1]))
+        );
+    }
+
+    private List<CargoOperations> loadCargoOperations() throws IOException {
+        return CsvParsingUtils.loadCsv(getInitialDataPath(CARGO_OPERATIONS_FILENAME), 2,
+                // parts = [value, priority]
+                parts -> new CargoOperations(parts[0], Integer.parseInt(parts[1]))
         );
     }
 
@@ -135,6 +168,10 @@ public class InitialFixture {
                             new Translation(0, "[da]" + parts[0], "[da]" + parts[1], "da", costType)
                     );
                     costType.setTranslations(translations);
+
+                    if (CostTypeTag.VARIABLE_ELECTRICITY.equals(tag)) {
+                        costType.setMonth(YearMonth.now().atDay(1));
+                    }
 
                     return costType;
                 }

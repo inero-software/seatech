@@ -1,5 +1,5 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
-import { Component, computed, inject, input, OnInit, output, Signal } from '@angular/core';
+import { Component, inject, input, output } from '@angular/core';
 import { FormGroup, FormsModule } from '@angular/forms';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { ListboxModule } from 'primeng/listbox';
@@ -7,7 +7,7 @@ import { TooltipModule } from 'primeng/tooltip';
 import { cloneProvisions, Provision } from '../../../models/provision.model';
 import { debounceTime, Subject, Subscription } from 'rxjs';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
-import { CostTypeDTO, CostTypeTag, IntervalsNoaField } from '../../../models/cost-type.model';
+import { CostTypeDTO, CostTypeIntervalDTO, IntervalsNoaField } from '../../../models/cost-type.model';
 import {NoaComponent} from '../noa.component';
 import { PriceCalculationService } from '../../../services/pricecalc/price-calculation.service';
 
@@ -28,14 +28,6 @@ export class CostPickerComponent {
   available = input.required<Provision[]>();
   selected = input.required<Provision[]>();
   selectedChange = output<Provision[]>();
-  automaticallyManagedServiceTags = input.required<CostTypeTag[]>();
-
-  availableWrapper: Signal<{provision: Provision, disabled: boolean}[]> = computed(() => {
-    return this.available().map((item) => ({
-      provision: item,
-      disabled: this.isManaged(item)
-    }));
-  });
 
   availableHeader = input.required<string>();
   selectedHeader = input.required<string>();
@@ -54,26 +46,36 @@ export class CostPickerComponent {
     });
   }
 
-  isManaged(item: Provision): boolean {
-    return !!item.costType.tag && this.automaticallyManagedServiceTags().includes(item.costType.tag as CostTypeTag);
-  }
-
-  costTypePriceForShip(costType: CostTypeDTO): number {
-    switch (costType.intervalsNoaField) {
+  priceForShip(intervalsNoaField: IntervalsNoaField | null, intervals: CostTypeIntervalDTO[] | null, defaultPrice: number): number {
+    switch (intervalsNoaField) {
       case IntervalsNoaField.LENGTH: {
-        return this.priceCalculationService.getPriceFromIntervals(costType.intervals!, this.shipDataForm().get('length')?.value, costType.price);
+        return this.priceCalculationService.getPriceFromIntervals(intervals!, this.shipDataForm().get('length')?.value, defaultPrice);
       }
       case IntervalsNoaField.GROSS_TONNAGE: {
-        return this.priceCalculationService.getPriceFromIntervals(costType.intervals!, this.shipDataForm().get('grossTonnage')?.value, costType.price);
+        return this.priceCalculationService.getPriceFromIntervals(intervals!, this.shipDataForm().get('grossTonnage')?.value, defaultPrice);
       }
       default: {
-        return costType.price;
+        return defaultPrice;
       }
     }
   }
 
+  costTypePriceForShip(costType: CostTypeDTO): number {
+    return this.priceForShip(costType.intervalsNoaField, costType.intervals, costType.price);
+  }
+
   provisionPriceForShip(item: Provision) {
     return this.costTypePriceForShip(item.costType) * item.quantities.reduce((a, b) => a * b, 1);
+  }
+
+  private priceUpdatePriceForShip(item: Provision): number | null {
+    if(!item.costType.plannedPriceUpdate) return null;
+    
+    return this.priceForShip(
+      item.costType.intervalsNoaField, 
+      item.costType.plannedPriceUpdate.intervals, 
+      item.costType.plannedPriceUpdate.price
+    );
   }
 
   tooltipText(item: Provision) {
@@ -85,22 +87,18 @@ export class CostPickerComponent {
       tooltip += '\n\n ' + this.translocoService.translate(
         'noa.costPicker.priceUpdateDescription', 
         { 
-          price: priceUpdate.price, 
+          price: this.priceUpdatePriceForShip(item)?.toFixed(2), 
           unit: costType.unit, 
           date: this.datePipe.transform(priceUpdate.date, 'dd/MMM/yyyy') 
         }
       );
     }
 
-    if (this.isManaged(item)) {
-      tooltip += '\n\n' + this.translocoService.translate('noa.costPicker.managedServiceTooltip.' + costType.tag);
-    }
-    
     return tooltip;
   }
 
   removeItem(item: Provision) {
-    if (this.editAmountsOnly() || this.disabled() || this.isManaged(item)) return;
+    if (this.editAmountsOnly() || this.disabled()) return;
     this.selectedChange.emit(this.selected().filter((selectedItem) => selectedItem.costType.bid !== item.costType.bid));
   }
 

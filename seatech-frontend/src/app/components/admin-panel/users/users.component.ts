@@ -29,6 +29,7 @@ import { CompanyDTO } from '../../../models/company-model';
 import { UserDTO } from '../../../models/user.model';
 import { UserApiService } from '../../../services/user-api.service';
 import { selectRole } from '../../../store/enums/enum.reducer';
+import { getErrorMessage } from '../../../utils/validation-utils';
 
 @Component({
   selector: 'app-users',
@@ -95,11 +96,11 @@ export class UsersComponent implements OnInit {
         finalize(() => (this.loading = false)),
       )
       .subscribe({
-        error: () =>
+        error: (e) =>
           this.messageService.add({
             severity: 'error',
-            summary: this.translocoService.translate('error'),
-            detail: this.translocoService.translate('admin.users.loadError'),
+            summary: this.translocoService.translate('admin.users.loadError'),
+            detail: getErrorMessage(e),
           }),
       });
   }
@@ -118,11 +119,11 @@ export class UsersComponent implements OnInit {
             detail: translate('admin.users.updateSuccess'),
           });
         },
-        error: () => {
+        error: (e: any) => {
           this.messageService.add({
             severity: 'error',
-            summary: translate('error'),
-            detail: translate('admin.users.updateError'),
+            summary: translate('admin.users.updateError'),
+            detail: getErrorMessage(e),
           });
         },
       });
@@ -174,11 +175,11 @@ export class UsersComponent implements OnInit {
             detail: translate('admin.users.deleteSuccess'),
           });
         },
-        error: () => {
+        error: (e) => {
           this.messageService.add({
             severity: 'error',
-            summary: translate('error'),
-            detail: translate('admin.users.deleteError'),
+            summary: translate('admin.users.deleteError'),
+            detail: getErrorMessage(e),
           });
         },
       });
@@ -215,11 +216,11 @@ export class UsersComponent implements OnInit {
           });
           this.loadUsers();
         },
-        error: () => {
+        error: (e) => {
           this.messageService.add({
             severity: 'error',
-            summary: translate('error'),
-            detail: translate('admin.users.createError'),
+            summary: translate('admin.users.createError'),
+            detail: getErrorMessage(e),
           });
         },
       });
@@ -244,11 +245,11 @@ export class UsersComponent implements OnInit {
             detail: translate('admin.users.updateSuccess'),
           });
         },
-        error: () => {
+        error: (e: any) => {
           this.messageService.add({
             severity: 'error',
-            summary: translate('error'),
-            detail: translate('admin.users.updateError'),
+            summary: translate('admin.users.updateError'),
+            detail: getErrorMessage(e),
           });
         },
       });

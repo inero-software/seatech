@@ -85,7 +85,7 @@ public class NoaGeneratorService {
         return String.valueOf(rand.nextInt(10000000, 99999999));
     }
 
-    private Ship generateShip() {
+    private Ship generateShip(List<ShipType> allShipTypes) {
         float deadweight = rand.nextFloat(1000, 100000);
         float netTonnage = rand.nextFloat(1000, deadweight);
         float grossTonnage = rand.nextFloat(netTonnage, deadweight);
@@ -102,9 +102,9 @@ public class NoaGeneratorService {
         ship.setGrossTonnage(BigDecimal.valueOf(grossTonnage));
         ship.setLength(BigDecimal.valueOf(length));
 
-        ShipType shipType = randomEnum(new int[]{5, 2, 2, 1, 1, 1, 1}, ShipType.class);
+        ShipType shipType = allShipTypes.get(rand.nextInt(0, allShipTypes.size()));
         ship.setShipType(shipType);
-        if (shipType == ShipType.OTHER) {
+        if (Objects.equals(shipType.getValue(), ShipType.OTHER)) {
             ship.setShipTypeOther(nameGeneratorService.shipType());
         }
 
@@ -112,7 +112,7 @@ public class NoaGeneratorService {
                 .orElseGet(() -> shipRepository.save(ship));
     }
 
-    public Noa generateNoa(LocalDateTime from, LocalDateTime to) {
+    public Noa generateNoa(LocalDateTime from, LocalDateTime to, List<ShipType> allShipTypes, List<CargoOperations> allCargoOperations) {
         UserData issuer = randomEntity(userDataRepository);
         if (issuer == null) return null; // no users to generate for
 
@@ -139,17 +139,17 @@ public class NoaGeneratorService {
         LocalDateTime etd = eta.plus(Period.ofDays(rand.nextInt(1, 4)));
         timeGeneratorService.randomizeTime(etd);
 
-        Entry entry = generateEntry(noa, eta, etd);
+        Entry entry = generateEntry(noa, eta, etd, allCargoOperations);
         noa.addAndSetCurrentEntry(entry);
         noa.setBerthNumber(berthNumberGenerator.generate(noa.getEta()));
         noa.getCurrentEntry().setBerthNumber(noa.getBerthNumber());
         noa.getCurrentEntry().setIssuer(issuer);
-        noa.setShip(generateShip());
+        noa.setShip(generateShip(allShipTypes));
 
         return noa;
     }
 
-    private Entry generateEntry(Noa noa, LocalDateTime eta, LocalDateTime etd) {
+    private Entry generateEntry(Noa noa, LocalDateTime eta, LocalDateTime etd, List<CargoOperations> allCargoOperations) {
         BigDecimal maxDraftArrival = (BigDecimal.valueOf(rand.nextFloat(3, 10)));
         BigDecimal maxDraftDeparture = (BigDecimal.valueOf(rand.nextFloat(3, 10)));
 
@@ -163,7 +163,7 @@ public class NoaGeneratorService {
         entry.setNextPort(nameGeneratorService.portName());
         entry.setPurpose(nameGeneratorService.purpose());
         entry.setRemarks(nameGeneratorService.remarks());
-        entry.setCargoOperations(randomEnum(new int[]{0, 1, 1, 1}, CargoOperations.class));
+        entry.setCargoOperations(allCargoOperations.get(rand.nextInt(0, allCargoOperations.size())));
         entry.setCargoOperationsNotes(nameGeneratorService.cargoOperationsNotes());
         entry.setState(randomNoaState(eta, etd));
         LocalDateTime now = LocalDateTime.now();

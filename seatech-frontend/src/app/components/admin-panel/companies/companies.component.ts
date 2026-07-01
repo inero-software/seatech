@@ -10,6 +10,7 @@ import { InputTextModule } from 'primeng/inputtext';
 import { finalize } from 'rxjs';
 import { translate, TranslocoDirective, TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { DialogModule } from 'primeng/dialog';
+import { getErrorMessage } from '../../../utils/validation-utils';
 
 @Component({
   selector: 'app-companies',
@@ -49,7 +50,7 @@ export class CompaniesComponent {
         this.companiesChange.emit(companies as CompanyDTO[]);
       },
       error: (err) => {
-        this.messageService.add({ severity: 'error', summary: this.translocoService.translate('error'), detail: this.translocoService.translate('admin.companies.cantLoad') });
+        this.messageService.add({ severity: 'error', summary: this.translocoService.translate('admin.companies.cantLoad'), detail: getErrorMessage(err) });
       }
     });
   }
@@ -76,7 +77,7 @@ export class CompaniesComponent {
         this.messageService.add({ severity: 'success', summary: translate('admin.companies.deleteSuccess') });
       },
       error: (err) => {
-        this.messageService.add({ severity: 'error', summary: translate('error'), detail: translate('admin.companies.deleteError') });
+        this.messageService.add({ severity: 'error', summary: translate('admin.companies.deleteError'), detail: getErrorMessage(err) });
       }
     });
   }
@@ -128,7 +129,7 @@ export class CompaniesComponent {
       },
       error: (err) => {
         this.loading = false;
-        this.messageService.add({ severity: 'error', summary: translate('error'), detail: translate('admin.companies.updateError') });
+        this.messageService.add({ severity: 'error', summary: translate('admin.companies.updateError'), detail: getErrorMessage(err) });
       }
     });
   }
@@ -143,7 +144,7 @@ export class CompaniesComponent {
       },
       error: (err) => {
         this.loading = false;
-        this.messageService.add({ severity: 'error', summary: translate('error'), detail: translate('admin.companies.addError') });
+        this.messageService.add({ severity: 'error', summary: translate('admin.companies.addError'), detail: getErrorMessage(err) });
       }
     });
   }

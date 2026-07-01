@@ -25,6 +25,7 @@ import pl.inero.seatech.noa.boundary.controllers.dto.*;
 import pl.inero.seatech.costtype.entity.CostTypeTag;
 import pl.inero.seatech.noa.boundary.exceptions.NoaException;
 import pl.inero.seatech.noa.boundary.mappers.NoaMapper;
+import pl.inero.seatech.noa.control.repositories.CargoOperationsRepository;
 import pl.inero.seatech.noa.control.repositories.EntryRepository;
 import pl.inero.seatech.noa.control.repositories.NoaRepository;
 import pl.inero.seatech.noa.entity.*;
@@ -45,7 +46,6 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.mockito.Mockito.when;
-import static pl.inero.seatech.util.TestDataInitializer.constructNoaDTO;
 
 @SpringBootTest
 @Import(TestsConfig.class)
@@ -83,6 +83,9 @@ public class NoaServiceTest {
 
     @Autowired
     private EntryRepository entryRepository;
+    
+    @Autowired
+    private CargoOperationsRepository cargoOperationsRepository;
 
     @Test
     public void givenNoa_whenSaveNoa_thenNoaIsSaved() {
@@ -146,7 +149,7 @@ public class NoaServiceTest {
     @Transactional
     public void givenNoaDTO_whenSaveNoa_thenNoaIsSaved() {
         // given
-        NoaDTO noaDTO = constructNoaDTO();
+        NoaDTO noaDTO = testDataInitializer.constructNoaDTO();
 
         // when
         UUID assignedUUID = noaService.createNoa(noaDTO);
@@ -174,7 +177,7 @@ public class NoaServiceTest {
         assertThat(noaDTO.getFirstEntry().getNextPort()).isEqualTo(savedEntry.getNextPort());
         assertThat(noaDTO.getFirstEntry().getPurpose()).isEqualTo(savedEntry.getPurpose());
         assertThat(noaDTO.getFirstEntry().getLastPort()).isEqualTo(savedEntry.getLastPort());
-        assertThat(noaDTO.getFirstEntry().getCargoOperations()).isEqualTo(savedEntry.getCargoOperations());
+        assertThat(noaDTO.getFirstEntry().getCargoOperations()).isEqualTo(savedEntry.getCargoOperations().getValue());
         assertThat(noaDTO.getFirstEntry().getCargoOperationsNotes()).isEqualTo(savedEntry.getCargoOperationsNotes());
         assertThat(noaDTO.getFirstEntry().getRemarks()).isEqualTo(savedEntry.getRemarks());
     }
@@ -183,11 +186,11 @@ public class NoaServiceTest {
     @Transactional
     public void givenNoaCreationDTO_whenSaveNoa_thenNoaAndProvisionsAreSaved() {
         // given
-        CostType noUnitsCostType = costTypeRepository.findByTag(CostTypeTag.NO_UNITS_EXAMPLE);   // Crane start-up fee - EUR
-        CostType oneUnitCostType = costTypeRepository.findByTag(CostTypeTag.ONE_UNIT_EXAMPLE);   // Cargo - EUR/ton
-        CostType twoUnitsCostType = costTypeRepository.findByTag(CostTypeTag.TWO_UNITS_EXAMPLE); // Area lease - EUR/sqm/week
+        CostType noUnitsCostType = costTypeRepository.findByTag(CostTypeTag.NO_UNITS_EXAMPLE);   // Crane start-up fee - DKK
+        CostType oneUnitCostType = costTypeRepository.findByTag(CostTypeTag.ONE_UNIT_EXAMPLE);   // Cargo - DKK/ton
+        CostType twoUnitsCostType = costTypeRepository.findByTag(CostTypeTag.TWO_UNITS_EXAMPLE); // Area lease - DKK/sqm/week
 
-        NoaDTO noaDTO = constructNoaDTO();
+        NoaDTO noaDTO = testDataInitializer.constructNoaDTO();
         noaDTO.getEntries().getFirst().setProvisions(new ArrayList<>(List.of(
                 new ProvisionDTO(
                         oneUnitCostType.getBid(),
@@ -319,7 +322,7 @@ public class NoaServiceTest {
         noaEdit.getFirstEntry().setNextPort("newNextPort");
         noaEdit.getFirstEntry().setPurpose("newPurpose");
         noaEdit.getFirstEntry().setLastPort("newLastPort");
-        noaEdit.getFirstEntry().setCargoOperations(CargoOperations.SHORE_CRANE);
+        noaEdit.getFirstEntry().setCargoOperations(cargoOperationsRepository.findFirstBy().getValue());
         noaEdit.getFirstEntry().setCargoOperationsNotes("newCargoOperationsNotes");
         noaEdit.getFirstEntry().setRemarks("newRemarks");
         noaEdit.getFirstEntry().setEta(now.plusDays(2));
@@ -328,7 +331,7 @@ public class NoaServiceTest {
         noaEdit.getFirstEntry().setMaxDraftDeparture(new BigDecimal("3.00"));
 
         // when
-        noaService.updateNoa(noaEdit, noaEdit.getFirstEntry().getBid());
+        noaService.updateNoa(noaEdit, noaEdit.getFirstEntry().getBid(), List.of());
         Noa savedNoa = noaService.getNoaByBid(noa.getBid());
         Ship savedShip = savedNoa.getShip();
         Entry savedEntry = savedNoa.getEntries().getFirst();
@@ -348,7 +351,7 @@ public class NoaServiceTest {
         assertThat(noaEdit.getFirstEntry().getNextPort()).isEqualTo(savedEntry.getNextPort());
         assertThat(noaEdit.getFirstEntry().getPurpose()).isEqualTo(savedEntry.getPurpose());
         assertThat(noaEdit.getFirstEntry().getLastPort()).isEqualTo(savedEntry.getLastPort());
-        assertThat(noaEdit.getFirstEntry().getCargoOperations()).isEqualTo(savedEntry.getCargoOperations());
+        assertThat(noaEdit.getFirstEntry().getCargoOperations()).isEqualTo(savedEntry.getCargoOperations().getValue());
         assertThat(noaEdit.getFirstEntry().getCargoOperationsNotes()).isEqualTo(savedEntry.getCargoOperationsNotes());
         assertThat(noaEdit.getFirstEntry().getRemarks()).isEqualTo(savedEntry.getRemarks());
         assertThat(noaEdit.getFirstEntry().getMaxDraftArrival()).isEqualTo(savedEntry.getMaxDraftArrival());
@@ -361,10 +364,10 @@ public class NoaServiceTest {
     public void givenInvalidNoa_whenModify_thenExceptionIsThrown() {
         // given
         UUID invalidUUID = UUID.randomUUID();
-        NoaDTO noaEdit = constructNoaDTO();
+        NoaDTO noaEdit = testDataInitializer.constructNoaDTO();
 
         // when
-        Throwable thrown = catchThrowable(() -> noaService.updateNoa(noaEdit, invalidUUID));
+        Throwable thrown = catchThrowable(() -> noaService.updateNoa(noaEdit, invalidUUID, List.of()));
 
         // then
         assertThat(thrown).isInstanceOf(NoaException.class);
@@ -380,11 +383,11 @@ public class NoaServiceTest {
         noa.getCurrentEntry().setIssuer(otherUser);
         noaService.saveNoa(noa);
 
-        NoaDTO noaEdit = constructNoaDTO();
+        NoaDTO noaEdit = testDataInitializer.constructNoaDTO();
         noaEdit.getShip().setImo("9876543");
 
         // when
-        Throwable thrown = catchThrowable(() -> noaService.updateNoa(noaEdit, noa.getCurrentEntry().getBid()));
+        Throwable thrown = catchThrowable(() -> noaService.updateNoa(noaEdit, noa.getCurrentEntry().getBid(), List.of()));
 
         // then
         assertThat(thrown).isInstanceOf(NoaException.class);
@@ -393,7 +396,7 @@ public class NoaServiceTest {
     @Test
     public void givenNoaDTOWithIllegalState_whenSaveNoa_thenExceptionIsThrown() {
         // given
-        NoaDTO noaDTO = constructNoaDTO();
+        NoaDTO noaDTO = testDataInitializer.constructNoaDTO();
         noaDTO.getFirstEntry().setState(NoaState.COMPLETED);
 
         // when

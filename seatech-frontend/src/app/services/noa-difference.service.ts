@@ -12,12 +12,14 @@ export class NoaDifferenceService {
   datePipe = new DatePipe('en-US');
   costTypes: CostTypeDTO[] = []
   ispsFee: CostTypeDTO | undefined;
+  PROPOSED_DOCKING_POSITION = 'proposedDockingPosition';
+
 
   getFormattedDifferences(
       originalNoa: NoaDTO,
       editedNoa: NoaDTO,
       costTypes: CostTypeDTO[]
-  ): { [berthNumber: string]: { [key: string]: { original: any; edited: any } } } {
+  ): { [berthNumber: string]: { [key: string]: { original: any; edited: any; headerOnly?: boolean } } } {
     this.costTypes = costTypes;
     this.ispsFee = costTypes.find((costType) => costType.tag === CostTypeTag.ISPS_FEE);
 
@@ -30,15 +32,27 @@ export class NoaDifferenceService {
     const allBerthNumbers = new Set([...originalMap.keys(), ...editedMap.keys()]);
     const allDifferences: { [berthNumber: string]: { [key: string]: { original: any; edited: any } } } = {};
 
-    // Compare top-level NoaDTO fields (excluding entries)
+    // Compare top-level NoaDTO fields (excluding entries and files)
     const noaDifferences: { [key: string]: { original: any; edited: any } } = {};
     this.compareObjects(
-        { ...originalNoa, entries: undefined, firstEntry: undefined },
-        { ...editedNoa, entries: undefined, firstEntry: undefined },
+        { ...originalNoa, entries: undefined, firstEntry: undefined, files: undefined },
+        { ...editedNoa, entries: undefined, firstEntry: undefined, files: undefined },
         noaDifferences
     );
-    const formattedNoaDifferences: { [key: string]: { original: any; edited: any } } = {};
+    const formattedNoaDifferences: { [key: string]: { original: any; edited: any; headerOnly?: boolean } } = {};
     this.formatDifferences(noaDifferences, formattedNoaDifferences);
+
+    // Compare files
+    let originalFileMap: { [key: string]: string } = {};
+    let editedFileMap: { [key: string]: string } = {};
+    (originalNoa.files ?? []).forEach(file => originalFileMap[file.originalFilename] = file.description);
+    (editedNoa.files ?? []).forEach(file => editedFileMap[file.originalFilename] = file.description);
+
+    let fileDifferences = this.compareFiles(originalFileMap, editedFileMap);
+    if (fileDifferences.original.length > 0 || fileDifferences.edited.length > 0) {
+      formattedNoaDifferences['files'] = fileDifferences;
+    }
+
     if (Object.keys(formattedNoaDifferences).length > 0) {
       allDifferences['_noa'] = formattedNoaDifferences;
     }
@@ -56,7 +70,7 @@ export class NoaDifferenceService {
         this.compareObjects(originalEntry, editedEntry, differences);
       }
 
-      const formattedDifferences: { [key: string]: { original: any; edited: any } } = {};
+      const formattedDifferences: { [key: string]: { original: any; edited: any; headerOnly?: boolean } } = {};
       this.formatDifferences(differences, formattedDifferences);
 
       if (Object.keys(formattedDifferences).length > 0) {
@@ -84,8 +98,11 @@ export class NoaDifferenceService {
       'companyId',
       'berthNumber',
       'noaBid',
-      'monthlyCallDue',
-      'bid'
+      'bid',
+      'aggregateInvoiceDues',
+      'issuerPortStaffMember',
+      "effectiveArrival",
+      "effectiveDeparture",
     ];
     const dateKeys = [
       'eta', 
@@ -94,11 +111,19 @@ export class NoaDifferenceService {
       'aisDeparture'
     ];
     const provisionArrayKey = 'provisions';
+    const proposedDockingPositionFields = ['x', 'y', 'width', 'height', 'rotation'];
 
     if (!prevObj || !currentObj) return;
 
     for (const key in currentObj) {
       if (excludedKeys.includes(key) || !currentObj.hasOwnProperty(key)) continue;
+
+      if (proposedDockingPositionFields.includes(key)) {
+        if (prevObj[key] !== currentObj[key] && !differences[this.PROPOSED_DOCKING_POSITION]) {
+          differences[this.PROPOSED_DOCKING_POSITION] = { original: null, edited: null };
+        }
+        continue;
+      }
 
       const originalValue = prevObj[key];
       const editedValue = currentObj[key];
@@ -118,7 +143,7 @@ export class NoaDifferenceService {
         }
       }
       else if (Array.isArray(originalValue) && Array.isArray(editedValue)) {
-        // arrays (entries, provisions)
+        // arrays
         if (key === provisionArrayKey) {
           this.compareProvisionArrays(originalValue as ProvisionDTO[], editedValue as ProvisionDTO[], differences);
         }
@@ -134,6 +159,9 @@ export class NoaDifferenceService {
           }
         }
       }
+      else if (key === this.PROPOSED_DOCKING_POSITION && typeof originalValue === 'object' && typeof editedValue === 'object') {
+        this.compareObjects(originalValue, editedValue, differences);
+      }
       else if (typeof originalValue === 'object' && typeof editedValue === 'object') {
         // objects (ship, details)
         this.compareObjects(originalValue, editedValue, differences);
@@ -143,6 +171,30 @@ export class NoaDifferenceService {
         differences[key] = { original: originalValue, edited: editedValue };
       }
     }
+  }
+
+  compareFiles(originalFileMap: { [key: string]: string; }, editedFileMap: { [key: string]: string; }): { edited: string[], original: string[] } {
+    let original: string[] = [];
+    let edited: string[] = [];
+    
+    const allFilenames = new Set([...Object.keys(originalFileMap), ...Object.keys(editedFileMap)]);
+    allFilenames.forEach(filename => {
+      let existed = originalFileMap.hasOwnProperty(filename);
+      let exists = editedFileMap.hasOwnProperty(filename);
+
+      const originalDescription = originalFileMap[filename] || '';
+      const editedDescription = editedFileMap[filename] || '';
+
+      if (existed !== exists || originalDescription !== editedDescription) {
+        let originalText = originalDescription ? `${filename} (${originalDescription})` : `${filename}`;
+        let editedText = editedDescription ? `${filename} (${editedDescription})` : `${filename}`;
+
+        original.push(existed ? originalText : '');
+        edited.push(exists ? editedText : 'removed');
+      }
+    });
+
+    return { original, edited };
   }
 
   private compareProvisionArrays(
@@ -243,6 +295,16 @@ export class NoaDifferenceService {
       if (differences.hasOwnProperty(key)) {
         const original = differences[key].original;
         const edited = differences[key].edited;
+
+        if (key === this.PROPOSED_DOCKING_POSITION) {
+          formattedDifferences[key] = {
+            original: null,
+            edited: null,
+            headerOnly: true
+          };
+          continue;
+        }
+
         if (Array.isArray(differences[key])) {
           formattedDifferences[key] = {
             original: differences[key].map((item: any) =>
@@ -304,5 +366,25 @@ export class NoaDifferenceService {
       return `${costType}, ${quantities}${direction}${recipient}`;
     }
     return value;
+  }
+
+  hasProposedDockingPositionChanged(
+    noa: NoaDTO | undefined,
+    formattedDifferences: { [bid: string]: { [key: string]: { original: any; edited: any; headerOnly?: boolean } } },
+    selectedEntry: any
+  ): boolean {
+    if (!noa || !noa.entries || noa.entries.length === 0) {
+      return false;
+    }
+
+    if (formattedDifferences && selectedEntry) {
+      const berthNumber = selectedEntry.berthNumber;
+      if (berthNumber) {
+        const entryDifferences = formattedDifferences[berthNumber];
+        return entryDifferences && entryDifferences.hasOwnProperty(this.PROPOSED_DOCKING_POSITION);
+      }
+    }
+
+    return false;
   }
 }

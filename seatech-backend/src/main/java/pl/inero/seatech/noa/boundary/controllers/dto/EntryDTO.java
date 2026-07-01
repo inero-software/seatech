@@ -7,7 +7,6 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.hibernate.validator.constraints.Length;
-import pl.inero.seatech.noa.entity.CargoOperations;
 import pl.inero.seatech.noa.entity.NoaState;
 import pl.inero.seatech.pricecalc.dto.InvoiceDues;
 
@@ -28,6 +27,7 @@ public class EntryDTO {
 
     private UUID bid;
 
+    @NotNull
     private ZonedDateTime eta;
 
     private ZonedDateTime etd;
@@ -43,16 +43,28 @@ public class EntryDTO {
 
     private String berthNumber;
 
-    @Length(min = 1, max = 255)
+    @Length(max = 255)
     private String nextPort;
 
-    @Length(min = 1, max = 255)
+    @Length(max = 3)
+    private String nextPortCountryCode;
+
+    @Length(max = 10)
+    private String nextPortCode;
+
+    @Length(max = 255)
     private String lastPort;
+
+    @Length(max = 3)
+    private String lastPortCountryCode;
+
+    @Length(max = 10)
+    private String lastPortCode;
 
     @Length(min = 1, max = 255)
     private String purpose;
 
-    private CargoOperations cargoOperations;
+    private String cargoOperations; // Must be one of the values from CargoOperations entity
 
     private String cargoOperationsNotes;
 
@@ -69,15 +81,27 @@ public class EntryDTO {
 
     @NotNull
     @Valid
-    List<ProvisionDTO> provisions;
+    private List<ProvisionDTO> provisions;
 
     private NoaState state;
 
     private String rejectionComment;
 
     private UUID issuer;
-
     private String issuerFullName;
-
+    private boolean issuerPortStaffMember;
     private Integer companyId;
+    private ProposedDockingPositionDTO proposedDockingPosition;
+
+    // Optional map screenshot to include in email notifications
+    // This field is not persisted, only used for email attachments
+    private byte[] mapScreenshot;
+
+    public ZonedDateTime getEffectiveArrival() {
+        return aisArrival != null ? aisArrival : eta;
+    }
+
+    public ZonedDateTime getEffectiveDeparture() {
+        return aisDeparture != null ? aisDeparture : etd;
+    }
 }

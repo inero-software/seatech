@@ -6,6 +6,7 @@ import org.hibernate.envers.Audited;
 import pl.inero.seatech.quay.entity.Quay;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -69,6 +70,11 @@ public class CostType {
 
     @OneToOne(mappedBy = "costType", cascade = CascadeType.ALL, orphanRemoval = true)
     private ShippingDueRules shippingDueRules;
+
+    /**
+     * Year and month are meaningful, day is ignored and should always be set to 1.
+     */
+    private LocalDate month;
 
     // Constructor for InitialFixture
     public CostType(BigDecimal price, String currency, List<Unit> units, CostCategory category, CostTypeTag tag, List<Quay> quays) {

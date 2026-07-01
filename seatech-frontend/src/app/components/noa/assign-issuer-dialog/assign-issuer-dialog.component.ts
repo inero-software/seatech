@@ -11,6 +11,7 @@ import { ButtonModule } from 'primeng/button';
 import { NoaDTO } from '../models/form-models';
 import { NgIf } from '@angular/common';
 import { NoaApiService } from '../../../services/noa-api.service';
+import { getErrorMessage } from '../../../utils/validation-utils';
 
 @Component({
   selector: 'app-assign-issuer-dialog',
@@ -45,15 +46,15 @@ export class AssignIssuerDialogComponent {
       tap((users) => this.users.set(users as UserDTO[])),
       finalize(() => this.loading.set(false))
     ).subscribe({
-      error: () => this.showError('loadError')
+      error: (e: any) => this.showError('loadError', e)
     });
   }
 
-  private showError(messageKey: string) {
+  private showError(messageKey: string, e: any = null) {
     this.messageService.add({ 
       severity: 'error', 
-      summary: this.translocoService.translate('error'), 
-      detail: this.translocoService.translate('noa.assignIssuerDialog.' + messageKey) 
+      summary: this.translocoService.translate('noa.assignIssuerDialog.' + messageKey), 
+      detail: getErrorMessage(e) 
     });
   }
 
@@ -84,7 +85,7 @@ export class AssignIssuerDialogComponent {
       )
       .subscribe({
         next: () => this.onAssigned.emit(),
-        error: () => this.showError('assignError'),
+        error: (e: any) => this.showError('assignError', e),
       });
   }
 }

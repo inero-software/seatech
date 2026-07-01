@@ -8,6 +8,7 @@ import { AdminPanelComponent } from './components/admin-panel/admin-panel.compon
 import { PendingChangesGuard } from './guards/pending-changes.guard';
 import { CalendarComponent } from './components/calendar/calendar.component';
 import { ImoManagementComponent } from './components/imo-management/imo-management.component';
+import { PublicCalendarGuard } from './guards/public-calendar.guard';
 
 export const routes: Routes = [
   {
@@ -21,14 +22,16 @@ export const routes: Routes = [
     component: NoaComponent,
     canActivate: [AuthGuard],
     canDeactivate: [PendingChangesGuard],
-    // roles are enforced in the component, because permissions are different in new/edit mode
+    // no data["roles"]: roles are enforced in the component, because permissions are different in new/edit mode
+    // data["refreshComponent"]: when clicking "new noa" in nav, reset the form
+    data: { refreshComponent: true },
   },
   { path: 'arrivals', component: ArrivalsComponent, canActivate: [AuthGuard] },
   {
     path: 'calendar',
     component: CalendarComponent,
     canActivate: [AuthGuard],
-    data: { roles: ['PORT_COORDINATOR', 'PORT_CONTROLLER', 'VIEW_ONLY'] },
+    data: { roles: ['PORT_COORDINATOR', 'PORT_CONTROLLER', 'VIEW_ONLY'], showAllQuays: false },
   },
   {
     path: 'pricing',
@@ -49,4 +52,10 @@ export const routes: Routes = [
     canActivate: [AuthGuard],
     data: { roles: ['ADMIN'] },
   },
+  {
+    path: 'public-calendar',
+    component: CalendarComponent,
+    canActivate: [PublicCalendarGuard],
+    data: { readonly: true, public: true, showAllQuays: true }
+  }
 ];

@@ -3,6 +3,7 @@ package pl.inero.seatech.costtype.boundary.controllers;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import pl.inero.seatech.costtype.boundary.controllers.dto.*;
 import pl.inero.seatech.costtype.boundary.services.CostTypeService;
@@ -25,8 +26,9 @@ public class CostTypeController {
     }
 
     @PutMapping
-    public void updateCostTypes(@Valid @RequestBody List<CostTypeEditDTO> edits) {
+    public ResponseEntity<Void> updateCostTypes(@Valid @RequestBody List<CostTypeEditDTO> edits) {
         costTypeService.updateCostTypes(edits);
+        return ResponseEntity.ok().build();
     }
 
     @GetMapping("/{bid}/translations")
@@ -37,26 +39,29 @@ public class CostTypeController {
 
     @PutMapping("/{bid}/translations")
     @ResponseStatus(HttpStatus.OK)
-    public void updateCostTypeTranslations(@PathVariable UUID bid, @Valid @RequestBody List<TranslationDTO> translations) {
+    public ResponseEntity<Void> updateCostTypeTranslations(@PathVariable UUID bid, @Valid @RequestBody List<TranslationDTO> translations) {
         costTypeService.updateCostTypeTranslations(bid, translations);
+        return ResponseEntity.ok().build();
     }
 
     @PostMapping()
     @ResponseStatus(HttpStatus.CREATED)
-    public void createCostType(@Valid @RequestBody CostTypeCreationDTO dto) {
+    public ResponseEntity<Void> createCostType(@Valid @RequestBody CostTypeCreationDTO dto) {
         costTypeService.createCostType(dto);
+        return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 
-    @PostMapping("/{bid}/disable")
-    @ResponseStatus(HttpStatus.OK)
-    public void disableCostType(@PathVariable UUID bid) {
-        costTypeService.disableCostType(bid);
+    @PutMapping("/{bid}/disabled")
+    public ResponseEntity<Void> disableCostType(@PathVariable UUID bid, @RequestBody boolean disabled) {
+        costTypeService.setCostTypeDisabled(bid, disabled);
+        return ResponseEntity.ok().build();
     }
 
     @PostMapping("/order")
     @ResponseStatus(HttpStatus.OK)
-    public void orderCostTypes(@RequestBody List<UUID> uuids) {
+    public ResponseEntity<Void> orderCostTypes(@RequestBody List<UUID> uuids) {
         costTypeService.orderCostTypes(uuids);
+        return ResponseEntity.ok().build();
     }
 
     @GetMapping("/units")

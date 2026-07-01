@@ -7,6 +7,7 @@ import pl.inero.seatech.costtype.entity.CostType;
 import pl.inero.seatech.costtype.entity.CostCategory;
 import pl.inero.seatech.costtype.entity.CostTypeTag;
 
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
@@ -16,9 +17,11 @@ public interface CostTypeRepository extends JpaRepository<CostType, Integer> {
     List<CostType> findAllBy(Limit limit);
     List<CostType> findAllByCategoryIn(List<CostCategory> categories);
     List<CostType> findAllByCategory(CostCategory category);
-    List<CostType> findAllByBidIn(List<UUID> bids);
+    List<CostType> findAllByBidIn(Collection<UUID> bids);
     CostType findByBid(UUID bid);
     CostType findByTag(CostTypeTag tag);
     List<CostType> findAllByTag(CostTypeTag tag);
+    List<CostType> findAllByTagAndMonthLessThanEqualAndDisabled(CostTypeTag tag, LocalDate maxMonth, boolean disabled);
     int countByBidInAndDisabled(Collection<UUID> bids, boolean disabled);
+    CostType findByTagAndMonth(CostTypeTag tag, LocalDate month);
 }

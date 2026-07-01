@@ -1,28 +1,47 @@
 @if (noa) {
 @if (initialized) {
 <div class="container" *transloco="let t; prefix: 'calendar'">
-  <div class="map hidden md:inline">
-    <ng-container  *ngTemplateOutlet="quayCycler"></ng-container>
-    <div style="position: relative">
-      <div class="floating-warning" *ngIf="isSelectedQuayNotFitting">
-        <p-message severity="warn" [text]="t('quayDoesNotFit')"></p-message>
-      </div>
+  @if(environment.formStep4MapType === "vesselfinderEmbed") {
+    <div class="map inline w-full h-full">
+    <app-map-vesselfinder #mapVesselfinder (mapInitialized)="onMapInitialized()" [calendarData]="calendarData" [noa]="noa" [formattedDifferences]="formattedDifferences" [selectedEntry]="selectedEntry()"></app-map-vesselfinder>
     </div>
-      <app-map #map [quays]="quays" [fittingQuays]="fittingQuays" (mapInitialized)="onMapInitialized()"></app-map>
-
-  </div>
-  <div class="reservations md:w-6">
-    <div class="md:hidden inline">
-      <ng-container *ngTemplateOutlet="quayCycler"></ng-container>
-        <div *ngIf="isSelectedQuayNotFitting">
+  }
+  @else {
+    <div class="map hidden md:inline">
+      <ng-container  *ngTemplateOutlet="quayCycler"></ng-container>
+      <div style="position: relative">
+        <div class="floating-warning" *ngIf="isSelectedQuayNotFitting">
           <p-message severity="warn" [text]="t('quayDoesNotFit')"></p-message>
+        </div>
       </div>
+        <app-map #map [quays]="quays" [fittingQuays]="fittingQuays" (mapInitialized)="onMapInitialized()"></app-map>
+
     </div>
-      <app-reservations [selectedQuay]="selectedQuay" [blockedBollards]="blockedBollards" [noa]="noa"
-      [calendarData]="calendarData" [showDetails]="showDetails" [readonly]="readonly" [selectedEntry]="selectedEntry()"></app-reservations>
-  </div>
+    <div class="reservations md:w-6">
+      <div class="md:hidden inline">
+        <ng-container *ngTemplateOutlet="quayCycler"></ng-container>
+          <div *ngIf="isSelectedQuayNotFitting">
+            <p-message severity="warn" [text]="t('quayDoesNotFit')"></p-message>
+        </div>
+      </div>
+        <app-reservations [selectedQuay]="selectedQuay" [blockedBollards]="blockedBollards" [noa]="noa"
+        [calendarData]="calendarData" [showDetails]="showDetails" [readonly]="readonly" [selectedEntry]="selectedEntry()" [public]="public"></app-reservations>
+    </div>
+  }
 </div>
+  }
 }
+@else if (showAllQuays) {
+  @if (initialized) {
+    <app-layout-with-header>
+      <div class="container" *transloco="let t; prefix: 'calendar'">
+        <div class="reservations w-full">
+          <app-reservations [allQuays]="quays"
+            [showDetails]="showDetails" [readonly]="readonly" [public]="public"></app-reservations>
+        </div>
+      </div>
+    </app-layout-with-header>
+  }
 } @else {
 <ng-container *ngTemplateOutlet="calendar"></ng-container>
 }
@@ -33,7 +52,7 @@
     <ng-container *ngTemplateOutlet="quayCycler"></ng-container>
     <div class="reservations w-full">
       <app-reservations [selectedQuay]="selectedQuay" [showDetails]="showDetails"
-        [readonly]="readonly"></app-reservations>
+        [readonly]="readonly" [public]="public"></app-reservations>
     </div>
   </app-layout-with-header>
 </ng-template>
@@ -45,5 +64,8 @@
     <span id="cy-quay-name">{{"calendar.quay" | transloco}} {{ selectedQuay?.name }}</span>
     <button pButton type="button" class="p-button-outlined" icon="pi pi-chevron-right" [text]="true"
       (click)="switchQuay(1)"></button>
+    <button *ngIf="!noa && enablePublicCalendar" pButton type="button" class="p-button-outlined" icon="pi pi-external-link" 
+      [text]="true" (click)="openPublicCalendar()" 
+      pTooltip="{{('calendar.openPublicView' | transloco)}}" tooltipPosition="bottom"></button>
   </div>
 </ng-template>

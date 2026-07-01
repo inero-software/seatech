@@ -71,7 +71,7 @@ public class CostTypeMapperTest {
 
         CostType costType = new CostType(
                 BigDecimal.ONE,
-                "EUR",
+                "DKK",
                 List.of(new Unit("hour", 1, new BigDecimal("0.5")), new Unit("ton", 1, new BigDecimal("0.5"))),
                 CostCategory.SERVICE,
                 CostTypeTag.SINGLE_CALL,
@@ -89,7 +89,7 @@ public class CostTypeMapperTest {
         assertThat(costTypeDTO.getBid()).isEqualTo(costType.getBid());
         assertThat(costTypeDTO.getPrice()).isEqualTo(costType.getPrice());
         assertThat(costTypeDTO.getCurrency()).isEqualTo(costType.getCurrency());
-        assertThat(costTypeDTO.getUnit()).isEqualTo("EUR/hour/ton");
+        assertThat(costTypeDTO.getUnit()).isEqualTo("DKK/hour/ton");
         assertThat(costTypeDTO.getQuayBids()).containsExactlyInAnyOrderElementsOf(quayBids);
         assertThat(costTypeDTO.getType()).isEqualTo(costType.getCategory());
 

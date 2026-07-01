@@ -15,24 +15,37 @@ x-common-variables: &common-variables
   KC_BOOTSTRAP_ADMIN_USERNAME: admin
   KC_BOOTSTRAP_ADMIN_PASSWORD: admin
   KC_HOSTNAME_STRICT: "false"
-  KC_HTTP_ENABLED: 'true'
+  KC_HTTP_ENABLED: "true"
   KC_LOG_LEVEL: "INFO,io.quarkus.http.access-log:DEBUG"
   KC_DB: postgres
   KC_DB_URL_HOST: db-postgres-keycloak
   KC_DB_USERNAME: keycloak
   KC_DB_PASSWORD: k3yc10k_p@55w0rd
   KC_DB_SCHEMA: public
-  QUARKUS_HTTP_ACCESS_LOG_ENABLED: 'true'
-  DEBUG: 'true'
-  DEBUG_PORT: '*:5005'
-  DEBUG_SUSPEND: 'n'
+  QUARKUS_HTTP_ACCESS_LOG_ENABLED: "true"
+  DEBUG: "true"
+  DEBUG_PORT: "*:5005"
+  DEBUG_SUSPEND: "n"
+
+x-minio-init: &minio-init
+  image: minio/mc
+  networks:
+    - seatech_net
+  entrypoint: >
+    /bin/sh -c "
+    sleep 5;
+    /usr/bin/mc alias set minio http://minio:9000 ${MINIO_ROOT_USER:-minioadmin} ${MINIO_ROOT_PASSWORD:-minioadmin};
+    /usr/bin/mc mb minio/seatech --ignore-existing;
+    /usr/bin/mc anonymous set public minio/seatech;
+    exit 0;
+    "
 
 services:
   keycloak:
     <<: *keycloak
     environment:
       <<: *common-variables
-    profiles: [ "deps" ]
+    profiles: ["deps", "e2e-deps"]
     volumes:
       - ./keycloak/local/import/seatech-realm.json:/opt/keycloak/data/import/realm.json
     ports:
@@ -46,7 +59,7 @@ services:
       KC_SPI_THEME_CACHE_THEMES: false
       KC_SPI_THEME_CACHE_TEMPLATES: false
       KC_SPI_THEME_STATIC_MAX_AGE: -1
-    profiles: [ "theme-dev" ]
+    profiles: ["theme-dev"]
     volumes:
       - ./keycloak/local/import/seatech-realm.json:/opt/keycloak/data/import/realm.json
       - ./keycloak/themes/seatech:/opt/keycloak/themes/seatech
@@ -56,13 +69,13 @@ services:
     <<: *keycloak
     environment:
       <<: *common-variables
-    profiles: [ "realm-export" ]
+    profiles: ["realm-export"]
     volumes:
       - ./keycloak/local/import:/tmp/realm-export
     command: export --optimized --users realm_file --dir /tmp/realm-export/
 
   db-postgres-back-end:
-    profiles: [ "deps", "theme-dev" ]
+    profiles: ["deps", "e2e-deps", "theme-dev"]
     image: postgres:15
     environment:
       POSTGRES_USER: pgsql_user
@@ -74,7 +87,7 @@ services:
       - seatech_net
 
   db-postgres-keycloak:
-    profiles: [ "deps", "theme-dev", "realm-export" ]
+    profiles: ["deps", "e2e-deps", "theme-dev", "realm-export"]
     image: postgres:15
     environment:
       POSTGRES_USER: keycloak
@@ -84,19 +97,18 @@ services:
       - seatech_net
 
   seatech-backend:
-    build: 
+    build:
       context: .
       dockerfile: seatech-backend/Dockerfile
-      args:
-        - MAVEN_SETTINGS=${MAVEN_SETTINGS:-ci_settings.xml}
-        - CI_JOB_TOKEN=${CI_JOB_TOKEN}
-        - AUTH_TOKEN_HEADER_NAME=${AUTH_TOKEN_HEADER_NAME:-Job-Token}
-    profiles: [ "app" ]
+    profiles: ["app"]
     restart: "no"
     environment:
       - KEYCLOAK_CLIENT_UUID=984d5123-9c2a-40ce-9557-3710abb9e637
       - KEYCLOAK_CLIENT_SECRET=rQkUikBYcKn1lANM4YsRutpX4QRrUVWv
+      - S3_ACCESS_KEY=${MINIO_ROOT_USER:-minioadmin}
+      - S3_SECRET_KEY=${MINIO_ROOT_PASSWORD:-minioadmin}
       - PORT_NAME=${PORT_NAME:-neverland-port}
+      - VESSELFINDER_ANCHORAGE_PARAM=${VESSELFINDER_ANCHORAGE_PARAM:-INCLUDE}
     ports:
       - "127.0.0.1:9090:9090"
     networks:
@@ -109,7 +121,7 @@ services:
       context: seatech-frontend
       args:
         - ANGULAR_BUILD_CONFIGURATION=${ANGULAR_BUILD_CONFIGURATION:-local-neverland-port}
-    profiles: [ "app" ]
+    profiles: ["app"]
     restart: "no"
     depends_on:
       - seatech-backend
@@ -123,11 +135,53 @@ services:
       - "keycloak.seatech:host-gateway"
 
   mailhog:
-    profiles: [ "deps", "theme-dev" ]
+    profiles: ["deps", "e2e-deps", "theme-dev"]
     image: mailhog/mailhog
     ports:
       - 1025:1025 # smtp server
       - 8025:8025 # web ui
+    networks:
+      - seatech_net
+
+  minio:
+    profiles: ["deps", "theme-dev"]
+    networks:
+      - seatech_net
+    hostname: minio
+    image: minio/minio:RELEASE.2025-09-07T16-13-09Z
+    command: server /home/shared --console-address ":9001"
+    expose:
+      - "9000"
+      - "9001"
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+    environment:
+      MINIO_SITE_REGION: us-east-1
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 30s
+      timeout: 20s
+      retries: 3
+
+  minio-init:
+    <<: *minio-init
+    profiles: ["deps", "theme-dev"]
+    depends_on:
+      - minio
+
+  minio-init-e2e:
+    <<: *minio-init
+    profiles: ["e2e-deps"]
+
+  terraform:
+    image: hashicorp/terraform:latest
+    profiles: ["theme-dev"]
+    volumes:
+      - ./keycloak/local/terraform:/opt/tfconfig
+    entrypoint: "/opt/tfconfig/run.sh"
     networks:
       - seatech_net
 

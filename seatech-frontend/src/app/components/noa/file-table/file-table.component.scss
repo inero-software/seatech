@@ -1,0 +1,56 @@
+p-table::ng-deep .files-table {
+  border-radius: 5px; 
+  border: 1px solid #ddd;
+  overflow: hidden;
+
+  td {
+    padding: 1em 0.5em;
+  }
+}
+
+.drop-zone {
+  position: relative;
+
+  .drop-zone-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+
+    display: flex;
+    flex-direction: column;
+    gap: 1em;
+    align-items: center;
+    justify-content: center;
+
+    border-radius: 5px; 
+    background-color: rgba(0, 0, 0, 0.5);
+    pointer-events: none;
+    color: white;
+    font-weight: bold;
+    opacity: 0;
+    transition: opacity 0.3s;
+    z-index: 10;
+  }
+}
+
+.drop-zone.active .drop-zone-overlay {
+  opacity: 1;
+}
+
+.actions-col {
+  min-width: 9rem;
+  width: 9rem;
+}
+
+.description-col {
+  min-width: 20em;
+}
+
+.filename-col {
+  max-width: 20em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

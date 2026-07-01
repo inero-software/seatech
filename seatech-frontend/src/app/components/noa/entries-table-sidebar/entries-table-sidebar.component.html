@@ -16,13 +16,22 @@
       [selection]="selectedEntry"
       (onRowSelect)="select($event)"
       compareSelectionBy="equals"
+      [scrollable]="true"
+      scrollHeight="flex"
     >
         <ng-template pTemplate="header">
             <tr>
                 <th>{{t('arrivalId')}}</th>
-                <th class="timeCol">{{t('eta')}}</th>
-                <th class="timeCol">{{t('etd')}}</th>
-                <th><!-- Verify button --></th>
+                <th class="timeCol">{{t('arrival')}}</th>
+                <th class="timeCol">{{t('departure')}}</th>
+                <th class="quay-col">{{t('quay')}}</th>
+                <th>{{t('lastPort')}}</th>
+                <th>{{t('nextPort')}}</th>
+                <th>{{t('purpose')}}</th>
+                <th>{{t('cargo')}}</th>
+                <th>{{t('services')}}</th>
+                <th>{{t('cargoOperations')}}</th>
+                <th colspan="2"><!-- Action buttons --></th>
             </tr>
         </ng-template>
         <ng-template pTemplate="body" let-entry let-rowIndex="rowIndex">
@@ -33,8 +42,49 @@
                         <span class="invalid-entry-marker" [pTooltip]="t('unsavedChangesEntry')">!</span>
                     }
                 </td>
-                <td class="timeCol">{{ shouldDisplayTime(entry.eta) ? (entry.eta | date: "dd/MM/yyyy") : '' }}</td>
-                <td class="timeCol">{{ shouldDisplayTime(entry.etd) ? (entry.etd | date: "dd/MM/yyyy") : '' }}</td>
+                <td class="timeCol" [class.ais-date]="isAisDate(entry, 'arrival')">
+                    @if (shouldDisplayTime(getArrivalDate(entry))) {
+                        {{ getArrivalDate(entry) | date: "dd/MM/yyyy HH:mm" }}
+                        @if (isAisDate(entry, 'arrival')) {
+                            <span class="ais-badge">AIS</span>
+                        }
+                    }
+                </td>
+                <td class="timeCol" [class.ais-date]="isAisDate(entry, 'departure')">
+                    @if (shouldDisplayTime(getDepartureDate(entry))) {
+                        {{ getDepartureDate(entry) | date: "dd/MM/yyyy HH:mm" }}
+                        @if (isAisDate(entry, 'departure')) {
+                            <span class="ais-badge">AIS</span>
+                        }
+                    }
+                </td>
+                <td class="quay-col">{{ getQuayName(entry.quayBid) }}</td>
+                <td>{{ entry.lastPort || '-' }}</td>
+                <td>{{ entry.nextPort || '-' }}</td>
+                <td>{{ getPurposeDisplay(entry.purpose) }}</td>
+                <td class="cargo-cell">
+                    <span [class.cargo-count]="getCargoTypes(entry).length > 1"
+                          [pTooltip]="getCargoTypesTooltip(entry)"
+                          tooltipPosition="left"
+                          tooltipStyleClass="custom-entry-tooltip">
+                        {{ getCargoTypesDisplay(entry) }}
+                        @if (getCargoTypes(entry).length > 1) {
+                            <i class="pi pi-info-circle cargo-icon"></i>
+                        }
+                    </span>
+                </td>
+                <td class="services-cell">
+                    <span [class.services-count]="getServices(entry).length > 1"
+                          [pTooltip]="getServicesTooltip(entry)"
+                          tooltipPosition="left"
+                          tooltipStyleClass="custom-entry-tooltip">
+                        {{ getServicesDisplay(entry) }}
+                        @if (getServices(entry).length > 1) {
+                            <i class="pi pi-info-circle services-icon"></i>
+                        }
+                    </span>
+                </td>
+                <td>{{ getCargoOperations(entry.cargoOperations) }}</td>
                 <td>
                     <p-button *ngIf="canVerifyEntry(entry)"
                       icon="pi pi-file-check"
@@ -46,11 +96,22 @@
                       [disabled]="!canVerifyEntry(entry)"
                     ></p-button>
                 </td>
+                <td>
+                    <p-button *ngIf="canCompleteEntry(entry)"
+                      icon="pi pi-check-circle"
+                      class="p-button-success"
+                      size="small"
+                      severity="success"
+                      [pTooltip]="t('completeButtonTooltip')"
+                      (click)="confirmCompleteEntry(entry)"
+                      [disabled]="!canCompleteEntry(entry)"
+                    ></p-button>
+                </td>
             </tr>
         </ng-template>
         <ng-template pTemplate="footer">
             <tr>
-                <td colspan="4">
+                <td colspan="12">
                     <p-button
                       icon="pi pi-plus"
                       label="{{t('addEntry')}}"

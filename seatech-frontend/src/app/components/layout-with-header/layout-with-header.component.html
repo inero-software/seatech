@@ -1,7 +1,7 @@
 <div id="viewport">
   <app-navbar></app-navbar>
   <div class="container">
-    <app-sidebar class="sidebar"></app-sidebar>
+    <app-sidebar *ngIf="isLoggedIn()" class="sidebar"></app-sidebar>
 
     <div class="content">
       <ng-content></ng-content>

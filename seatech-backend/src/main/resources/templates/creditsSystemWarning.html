@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<body>
+<div id="content" style="font-family: Arial, sans-serif; font-size: 14px;">
+    <p style="font-weight: bold; font-size: 18px;">
+        SeaTech <span th:text="${portName}"></span> has just crossed the Vesselfinder API credits warning threshold.
+    </p>
+    <p>
+        SeaTech <span th:text="${portName}"></span> is configured to send warnings when the remaining Vesselfinder API
+        credits fall below any of the following thresholds: <span th:text="${allThresholds}"></span>.
+    </p>
+    <p>
+        Current balance: <span th:text="${balance}"></span> credits.
+        <br>
+        Date and time: <span th:text="${dateTime}"></span>
+    </p>
+</div>
+</body>
+</html>

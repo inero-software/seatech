@@ -26,8 +26,10 @@ public class VesselDetailsDTO {
     private BigDecimal deadweight;
     private String callSign;
     private String nextPort;
+    private String nextPortCode;
+    private String nextPortCountryCode;
     private BigDecimal length;
-    private ShipType shipType;
+    private String shipType;
     private String shipTypeOther;
 
     /**

@@ -2,6 +2,8 @@ package pl.inero.seatech.vesselfinderapi.boundary.dto;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import jakarta.annotation.Nonnull;
+import jakarta.annotation.Nullable;
 import lombok.Data;
 
 /**
@@ -11,6 +13,7 @@ import lombok.Data;
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class VesselDTO {
     @JsonProperty("AIS")
+    @Nullable
     private AisDTO aisDTO;
 
     @JsonProperty("MASTERDATA")

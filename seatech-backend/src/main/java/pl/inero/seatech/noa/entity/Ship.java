@@ -8,6 +8,8 @@ import lombok.Setter;
 import org.hibernate.envers.Audited;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.List;
 
 @Entity
 @NoArgsConstructor
@@ -27,7 +29,8 @@ public class Ship {
     private String name;
     private String owner;
 
-    @Enumerated(EnumType.STRING)
+    @ManyToOne
+    @JoinColumn(name = "ship_type")
     private ShipType shipType;
     private String shipTypeOther;
 
@@ -39,4 +42,9 @@ public class Ship {
     private BigDecimal grossTonnage;
     private BigDecimal deadweight;
     private BigDecimal length;
+
+    @ElementCollection(targetClass = LocalDateTime.class)
+    @Column(name = "departure", nullable = false)
+    @OrderBy("DESC")
+    private List<LocalDateTime> unusedAisDepartureTimes;
 }

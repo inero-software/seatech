@@ -1,8 +1,9 @@
 import {inject, Injectable} from '@angular/core';
 import {NoaStatusUpdate} from '../models/noa-status-update';
-import {Subscription} from 'rxjs';
+import { Subscription } from 'rxjs';
 import {WebsocketService} from './websocket-service';
 import {HttpClient} from '@angular/common/http';
+import { KeycloakService } from "keycloak-angular";
 
 @Injectable({
   providedIn: 'root'
@@ -10,16 +11,19 @@ import {HttpClient} from '@angular/common/http';
 export class UserNotificationService {
   private noaStatusUpdateSubscription: Subscription | null = null;
   private websocketService: WebsocketService = inject(WebsocketService);
+  private keycloakService: KeycloakService = inject(KeycloakService);
   http: HttpClient = inject(HttpClient);
   noaNotifications: NoaStatusUpdate[] = [];
 
   constructor() {
-    this.getNotifications().subscribe((notifications: NoaStatusUpdate[]) => {
-      this.noaNotifications = notifications;
-    });
-    this.noaStatusUpdateSubscription = this.websocketService.noaStatusUpdateObservable.subscribe((noaStatusUpdate: NoaStatusUpdate) => {
-      this.addNotification(noaStatusUpdate);
-    });
+    if (this.keycloakService.isLoggedIn()) {
+      this.getNotifications().subscribe((notifications: NoaStatusUpdate[]) => {
+        this.noaNotifications = notifications;
+      });
+      this.noaStatusUpdateSubscription = this.websocketService.noaStatusUpdateObservable.subscribe((noaStatusUpdate: NoaStatusUpdate) => {
+        this.addNotification(noaStatusUpdate);
+      });
+    }
   }
 
   getNoaStateNotifications() {
@@ -27,7 +31,7 @@ export class UserNotificationService {
   }
 
   addNotification(noti: any) {
-    this.noaNotifications.push(noti)
+    this.noaNotifications.unshift(noti)
   }
 
   removeNotification(noti: any) {
@@ -53,9 +57,10 @@ export class UserNotificationService {
   }
 
   filterLatestNotifications() {
-    const uniqueNotifications = new Map<string, NoaStatusUpdate>();
+    const uniqueNotifications = new Map<string | number, NoaStatusUpdate>();
     this.noaNotifications.forEach(notification => {
-      uniqueNotifications.set(notification.noaBid, notification);
+      const key = notification.noaBid ?? notification.id;
+      uniqueNotifications.set(key, notification);
     });
     return Array.from(uniqueNotifications.values());
   }

@@ -26,7 +26,7 @@ public abstract class NoaStateProcessor {
     protected abstract void validate(Entry entry, NoaState state) throws NoaException;
 
     public void process(UUID bid, UUID entryBid, NoaState state) {
-        Noa noa = noaRepository.findByBid(bid).orElseThrow(() -> new NoaException(HttpStatus.NOT_FOUND, "Noa not found"));
+        Noa noa = noaRepository.findByBid(bid).orElseThrow(() -> new NoaException(HttpStatus.NOT_FOUND, "noa.notfound"));
         Entry entry = getEntryByBid(entryBid, noa, true, Noa::getEntries, Entry::getBid);
         validate(entry, state);
 

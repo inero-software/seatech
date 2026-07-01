@@ -5,7 +5,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import pl.inero.seatech.constants.boundary.controllers.dto.ConstantsDTO;
+import pl.inero.seatech.constants.boundary.controllers.dto.ServerConfig;
 import pl.inero.seatech.constants.boundary.controllers.dto.EnumDTO;
 import pl.inero.seatech.constants.service.ConstantsService;
 
@@ -20,8 +20,8 @@ public class ConstantsController {
         return ResponseEntity.ok(constantsService.getEnums());
     }
 
-    @GetMapping("/info")
-    public ResponseEntity<ConstantsDTO> getInfo() {
-        return ResponseEntity.ok(constantsService.getInfo());
+    @GetMapping("/config")
+    public ResponseEntity<ServerConfig> getServerConfig() {
+        return ResponseEntity.ok(constantsService.getServerConfig());
     }
 }

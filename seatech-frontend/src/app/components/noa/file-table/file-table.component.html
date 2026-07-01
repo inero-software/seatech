@@ -1,0 +1,74 @@
+<div #dropZone *transloco="let t; prefix: 'noa.shipDetails'" class="drop-zone">
+  <p-table [value]="documents()" styleClass="files-table" [scrollable]="true" scrollHeight="500px">
+    <ng-template pTemplate="header">
+      <tr>
+        <th class="filename-col">{{ t('filename') }}</th>
+        <th class="description-col">{{ t('description') }}</th>
+        <th>{{ t('size') }}</th>
+        <th>{{ t('uploader') }}</th>
+        <th>{{ t('uploadDate') }}</th>
+        <th class="actions-col"></th>
+      </tr>
+    </ng-template>
+
+    <ng-template pTemplate="body" let-doc let-index="rowIndex">
+      <tr>
+        <td class="filename-col" [pTooltip]="doc.originalFilename">{{ doc.originalFilename }}</td>
+        <td class="description-col">
+          <input 
+            type="text"
+            pInputText 
+            [(ngModel)]="doc.description" 
+            [ngModelOptions]="{standalone: true}" 
+            cols="30"
+            [readonly]="readonly()"
+            style="width: 100%;"
+          />
+        </td>
+        <td>{{ doc.size | filesize: {base: 2} }}</td>
+        <td>{{ doc.uploader }}</td>
+        <td>{{ doc.uploadAt | date:'dd/MM/YYYY HH:mm' }}</td>
+        <td class="actions-col">
+          <p-button icon="pi pi-download" [text]="true" (onClick)="downloadDocument(doc)"></p-button>
+          <p-button icon="pi pi-times" [text]="true" (onClick)="removeDocument(index)" [disabled]="readonly()"></p-button>
+        </td>
+      </tr>
+    </ng-template>
+
+    <ng-template pTemplate="emptymessage">
+      <tr>
+        <td colspan="6" style="text-align: center;">
+          {{ t('noFiles') }}
+        </td>
+      </tr>
+    </ng-template>
+
+    <ng-template pTemplate="summary">
+      <div style="text-align: right">
+        <p-fileUpload
+          #fileUpload
+          mode="basic"
+          chooseIcon="pi pi-upload" 
+          [chooseLabel]="t('uploadFiles')"
+          [auto]="true"
+          [customUpload]="true"
+          [multiple]="true"
+          [maxFileSize]="maxFileSizeBytes()"
+          [accept]="acceptedExtensions() || undefined"
+          (onSelect)="addFiles($event.files)"
+          (uploadHandler)="fileUpload.clear()"
+          [disabled]="readonly()"
+          [invalidFileSizeMessageSummary]="t('invalidFileSizeMessageSummary')"
+          [invalidFileTypeMessageDetail]="t('invalidFileTypeMessageDetail')"
+          [invalidFileTypeMessageSummary]="t('invalidFileTypeMessageSummary')"
+          >
+        </p-fileUpload>
+      </div>
+    </ng-template>
+  </p-table>
+
+  <div class="drop-zone-overlay">
+    <i class="pi pi-cloud-upload" style="font-size: 4em;"></i>
+    <p>{{ t('dropFilesHere') }}</p>
+  </div>
+</div>

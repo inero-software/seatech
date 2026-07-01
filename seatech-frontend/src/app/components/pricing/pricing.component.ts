@@ -2,12 +2,12 @@ import { Component, HostListener, inject, OnDestroy, OnInit, signal } from '@ang
 import { LayoutWithHeaderComponent } from '../layout-with-header/layout-with-header.component';
 import { TableModule } from 'primeng/table';
 import { InputNumberModule } from 'primeng/inputnumber';
-import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { MultiSelectModule } from 'primeng/multiselect';
 import { ToastModule } from 'primeng/toast';
 import { ConfirmationService, MessageService } from 'primeng/api';
-import { CostTypeDTO, CostTypeEditDTO, CostCategory, TranslationDTO, CostTypeCreationDTO, ALL_INTERVAL_NOA_FIELDS, CostTypeIntervalDTO, ShippingDueRulesDTO, ShippingDueRuleValueToCheck } from '../../models/cost-type.model';
+import { CostTypeDTO, CostTypeEditDTO, CostCategory, TranslationDTO, CostTypeCreationDTO, ALL_INTERVAL_NOA_FIELDS, CostTypeIntervalDTO, ShippingDueRulesDTO, ShippingDueRuleValueToCheck, CostTypeTag } from '../../models/cost-type.model';
 import { TooltipModule } from 'primeng/tooltip';
 import { SelectButtonModule } from 'primeng/selectbutton';
 import { CalendarModule } from 'primeng/calendar';
@@ -29,6 +29,7 @@ import { DropdownModule } from 'primeng/dropdown';
 import { IntervalsTableComponent } from './intervals-table/intervals-table.component';
 import { CompactIntervalsTableComponent } from './compact-intervals-table/compact-intervals-table.component';
 import { ShippingDueRulesEditorComponent } from "./shipping-due-rules-editor/shipping-due-rules-editor.component";
+import { getErrorMessage} from '../../utils/validation-utils';
 
 interface Edit {
   quays: string[],
@@ -168,7 +169,7 @@ export class PricingComponent implements OnInit, OnDestroy, ComponentCanDeactiva
       .pipe(finalize(() => this.loadingRows.set(false)))
       .subscribe({
         next: (data) => this.rows.set(data.map(cost => ({cost: cost}))),
-        error: () => this.showLoadError(category),
+        error: (e) => this.showLoadError(category, e),
       });
   }
 
@@ -183,11 +184,11 @@ export class PricingComponent implements OnInit, OnDestroy, ComponentCanDeactiva
       .subscribe();
   }
 
-  private showLoadError(category: CostCategory) {
+  private showLoadError(category: CostCategory, e: any = null) {
     this.messageService.add({
       severity: 'error',
-      summary: translate('error'),
-      detail: translate('pricing.loadError', {category: translate('pricing.' + category)}),
+      summary: translate('pricing.loadError', {category: translate('pricing.' + category)}),
+      detail: getErrorMessage(e),
     });
   }
 
@@ -196,13 +197,21 @@ export class PricingComponent implements OnInit, OnDestroy, ComponentCanDeactiva
 
     let date = new Date();
     date.setHours(0, 0, 0, 0);
-    date = new Date(date.getTime() + 30 * 24 * 60 * 60 * 1000);
+    if (row.cost.tag !== CostTypeTag.VARIABLE_ELECTRICITY) {
+      // By default set the planned price update date to 30 days from now, except for
+      // VARIABLE_ELECTRICITY costs, where it should be set to the current date
+      date = new Date(date.getTime() + 30 * 24 * 60 * 60 * 1000);
+    }
+    let price = row.cost.price;
+    let intervalsToCopy = row.cost.intervals;
 
     if(row.cost.plannedPriceUpdate) {
       date = new Date(row.cost.plannedPriceUpdate.date);
+      price = row.cost.plannedPriceUpdate.price;
+      intervalsToCopy = row.cost.plannedPriceUpdate.intervals;
     }
 
-    let intervalsCopy = row.cost.intervals ? [...row.cost.intervals.map(interval => ({...interval}))] : null;
+    let intervalsCopy = intervalsToCopy ? [...intervalsToCopy.map(interval => ({...interval}))] : null;
     let rulesCopy: ShippingDueRulesDTO = row.cost.shippingDueRules ? {
       perNoa: row.cost.shippingDueRules.perNoa,
       anyCondition: row.cost.shippingDueRules.anyCondition,
@@ -217,7 +226,7 @@ export class PricingComponent implements OnInit, OnDestroy, ComponentCanDeactiva
 
     row.edit = {
       quays: row.cost.quayBids,
-      price: row.cost.price,
+      price: price,
       date: date,
       intervals: intervalsCopy,
       intervalsValid: true,
@@ -237,6 +246,7 @@ export class PricingComponent implements OnInit, OnDestroy, ComponentCanDeactiva
     return this.onlyEditing().filter(row => 
       this.quaysChanged(row) || 
       this.priceChanged(row) || 
+      this.dateChanged(row) ||
       this.intervalsChanged(row) || 
       this.perNoaChanged(row) ||
       this.conditionsChanged(row) ||
@@ -256,13 +266,13 @@ export class PricingComponent implements OnInit, OnDestroy, ComponentCanDeactiva
       .pipe(finalize(() => this.translateLoading.set(false)))
       .subscribe({
         next: (translations) => this.translateData = {cost: cost, translations: translations},
-        error: () => {
+        error: (e: any) => {
           this.translateData = undefined;
           this.translateDialogVisible.set(false);
           this.messageService.add({
             severity: 'error',
-            summary: translate('error'),
-            detail: translate('pricing.loadTranslationsError'),
+            summary: translate('pricing.loadTranslationsError'),
+            detail: getErrorMessage(e),
           });
         }
       });
@@ -288,11 +298,11 @@ export class PricingComponent implements OnInit, OnDestroy, ComponentCanDeactiva
           });
           this.updateCostTypesTranslations();
         },
-        error: () => {
+        error: (e: any) => {
           this.messageService.add({
             severity: 'error',
-            summary: translate('error'),
-            detail: translate('pricing.saveTranslationsError'),
+            summary: translate('pricing.saveTranslationsError'),
+            detail: getErrorMessage(e),
           });
         }
       });
@@ -316,6 +326,18 @@ export class PricingComponent implements OnInit, OnDestroy, ComponentCanDeactiva
   }
 
   showCreateDialog() {
+    let unitValidator: (control: AbstractControl) => ValidationErrors | null;
+
+    if (this.selectedTab() === CostCategory.SERVICE) {
+      unitValidator = UnitValidators.unitString();
+    } 
+    else if (this.selectedTab() === CostCategory.COMMODITY_DUE) {
+      unitValidator = UnitValidators.forcedUnitString(['ton']);
+    }
+    else { // SHIPPING_DUE
+      unitValidator = UnitValidators.currencyString();
+    }
+
     let fields: {[key: string]: any} = {
       intervalsNoaField: [null],
       price: [0, [
@@ -324,7 +346,7 @@ export class PricingComponent implements OnInit, OnDestroy, ComponentCanDeactiva
       ]],
       unit: ['', [
         Validators.required, 
-        this.selectedTab() === CostCategory.SHIPPING_DUE ? UnitValidators.currencyString() : UnitValidators.unitString()
+        unitValidator
       ]],
       quays: [[]],
     };
@@ -362,6 +384,17 @@ export class PricingComponent implements OnInit, OnDestroy, ComponentCanDeactiva
         });
     });
     this.createDialogVisible.set(true);
+  }
+
+  getUnitErrorMessageKey(): string {
+    switch (this.selectedTab()) {
+      case CostCategory.SERVICE:
+        return 'invalidUnits';
+      case CostCategory.COMMODITY_DUE:
+        return 'invalidCommodityUnit';
+      case CostCategory.SHIPPING_DUE:
+        return 'invalidCurrency';
+    }
   }
 
   shouldShowIntervalsTable(): boolean {
@@ -425,11 +458,11 @@ export class PricingComponent implements OnInit, OnDestroy, ComponentCanDeactiva
             summary: translate('pricing.createSuccess'),
           });
         },
-        error: () => {
+        error: (e) => {
           this.messageService.add({
             severity: 'error',
-            summary: translate('error'),
-            detail: translate('pricing.createError'),
+            summary: translate('pricing.createError'),
+            detail: getErrorMessage(e),
           })
         }
       });
@@ -452,13 +485,14 @@ export class PricingComponent implements OnInit, OnDestroy, ComponentCanDeactiva
     let edited: CostTypeEditDTO[] = this.onlyEdited().map(row => {
       let quaysChanged = this.quaysChanged(row);
       let priceChanged = this.priceChanged(row);
+      let dateChanged = this.dateChanged(row);
       let intervalsChanged = this.intervalsChanged(row);
       let rulesChanged = this.perNoaChanged(row) || this.conditionsChanged(row) || this.multipliersChanged(row);
 
       return {
         bid: row.cost.bid,
         quayBids: quaysChanged ? row.edit!.quays : null,
-        priceUpdate: priceChanged || intervalsChanged ? { 
+        priceUpdate: priceChanged || intervalsChanged || dateChanged ? { 
           price: row.edit!.price, 
           date: row.edit!.date, 
           intervals: row.edit!.intervals 
@@ -493,13 +527,13 @@ export class PricingComponent implements OnInit, OnDestroy, ComponentCanDeactiva
     });
   }
 
-  private updateError() {
+  private updateError(e: any = null) {
     this.saving.set(false);
     this.saveDialogVisible.set(false);
     this.messageService.add({
       severity: 'error',
-      summary: translate('error'),
-      detail: translate('pricing.updateError'),
+      summary: translate('pricing.updateError'),
+      detail: getErrorMessage(e),
     });
   }
 
@@ -510,6 +544,11 @@ export class PricingComponent implements OnInit, OnDestroy, ComponentCanDeactiva
   priceChanged(row: Row): boolean {
     let reference = row.cost.plannedPriceUpdate ? row.cost.plannedPriceUpdate.price : row.cost.price;
     return row.edit?.price !== reference; 
+  }
+
+  dateChanged(row: Row): boolean {
+    let reference = row.cost.plannedPriceUpdate ? new Date(row.cost.plannedPriceUpdate.date) : null;
+    return reference != null && row.edit?.date.getTime() !== reference?.getTime();
   }
 
   intervalsChanged(row: Row): boolean {
@@ -572,33 +611,35 @@ export class PricingComponent implements OnInit, OnDestroy, ComponentCanDeactiva
       });
   }
 
-  showDisableCostTypeConfirmation(cost: CostTypeDTO) {
+  showToggleDisabledCostTypeConfirmation(cost: CostTypeDTO) {
+    const disable = !cost.disabled;
+
     this.confirmationService.confirm({
-      header: translate('pricing.disableConfirmHeader'),
-      message: translate('pricing.disableConfirm'),
+      header: translate(disable ? 'pricing.disableConfirmHeader' : 'pricing.enableConfirmHeader'),
+      message: translate(disable ? 'pricing.disableConfirm' : 'pricing.enableConfirm'),
       acceptLabel: translate('yes'),
       rejectLabel: translate('no'),
-      accept: () => this.disableCostType(cost),
+      accept: () => this.setCostTypeDisabled(cost, disable),
     });
   }
 
-  private disableCostType(cost: CostTypeDTO) {
+  private setCostTypeDisabled(cost: CostTypeDTO, disable: boolean) {
     this.loadingRows.set(true);
-    this.costTypeApiService.disableCostType(cost.bid)
+    this.costTypeApiService.setCostTypeDisabled(cost.bid, disable)
       .pipe(finalize(() => this.loadingRows.set(false)))
       .subscribe({
         next: () => {
           this.fetchRows(this.selectedTab());
           this.messageService.add({
             severity: 'success',
-            summary: translate('pricing.disableSuccess'),
+            summary: translate(disable ? 'pricing.disableSuccess' : 'pricing.enableSuccess'),
           });
         },
-        error: () => {
+        error: (e: any) => {
           this.messageService.add({
             severity: 'error',
-            summary: translate('error'),
-            detail: translate('pricing.disableError'),
+            summary: translate(disable ? 'pricing.disableError' : 'pricing.enableError'),
+            detail: getErrorMessage(e),
           });
         }
       });
@@ -619,10 +660,10 @@ export class PricingComponent implements OnInit, OnDestroy, ComponentCanDeactiva
     // Get the new order
     let order = this.rows().filter(row => !row.cost.disabled).map(row => row.cost.bid);
     this.costTypeApiService.updateOrder(order).subscribe({
-      error: () => this.messageService.add({
+      error: (err) => this.messageService.add({
         severity: 'error',
-        summary: translate('error'),
-        detail: translate('pricing.orderError'),
+        summary: translate('pricing.updateOrderError'),
+        detail: getErrorMessage(err),
       })
     });
   }

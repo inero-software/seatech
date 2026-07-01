@@ -45,7 +45,7 @@ This README provides a complete guide for developers and technical teams working
   - [Running Dependencies](#running-dependencies)
   - [Running the Full Application](#running-the-full-application)
   - [Local Frontend Development](#local-frontend-development)
-- [Maven Repository Access](#maven-repository-access)
+- [Closed-Source Dependencies](#closed-source-dependencies)
 - [Keycloak Configuration](#keycloak-configuration)
 - [Testing](#testing)
   - [Running E2E Tests](#running-e2e-tests)
@@ -65,10 +65,9 @@ This README provides a complete guide for developers and technical teams working
 
 1. **Configure hosts file** (see [Initial Configuration](#initial-configuration))
 2. **Set up port-specific data** (see [Port-Specific Configuration](#port-specific-configuration))
-3. **Create `.env` file** with your GitLab access token
-4. **Start dependencies**: `docker-compose --profile deps up --build`
-5. **Start application**: `docker-compose --profile app up --build`
-6. **Access the application**: http://localhost:4200
+3. **Start dependencies**: `docker-compose --profile deps up --build`
+4. **Start application**: `docker-compose --profile app up --build`
+5. **Access the application**: http://localhost:4200
 
 ## Port-Specific Configuration
 
@@ -133,16 +132,13 @@ This command starts:
 Create a `.env` file in the root directory with the following variables:
 
 ```dotenv
-CI_JOB_TOKEN=<your_gitlab_access_token>
-AUTH_TOKEN_HEADER_NAME=Private-Token
 ANGULAR_BUILD_CONFIGURATION=<angular_build_configuration>
 ```
 
-- `CI_JOB_TOKEN`: Your GitLab access token (see [Maven Repository Access](#maven-repository-access))
-- `AUTH_TOKEN_HEADER_NAME`: Set to `Private-Token`
 - `ANGULAR_BUILD_CONFIGURATION`: Optional, defaults to `local-neverland-port`
 
-These variables are required for downloading dependencies from the private Maven repository during Docker image compilation.
+The closed-source artifacts required by the build are described in
+[Closed-Source Dependencies](#closed-source-dependencies).
 
 #### 2. Start the Application
 
@@ -173,44 +169,29 @@ This allows hot-reloading during development while connecting to the backend run
 
 ---
 
-## Maven Repository Access
+## Closed-Source Dependencies
 
-To access the private Maven dependency repository on `devel.inero.com.pl`:
+### Backend `commons` libraries
 
-### 1. Generate GitLab Access Token
+The backend depends on three closed-source `commons` libraries (`commons-email`,
+`commons-excel`, `commons-auth`, version `3.0.0`). They are **vendored** in the
+in-project Maven repository at `seatech-backend/local-maven-repo` (committed to the
+repository) and resolved via `file://`, so **no external Maven access and no extra
+setup are required** to build.
 
-Generate a personal access token with `read_api` scope:
-- Follow the [GitLab documentation](https://docs.gitlab.com/ee/user/profile/personal_access_tokens.html)
+To update them, drop the new `jar` + `pom` into the matching
+`local-maven-repo/commons/<artifact>/<version>/` directory (standard Maven repository
+layout) and bump `commons-version` in `seatech-backend/pom.xml`.
 
-### 2. Configure Maven Settings
+### Keycloak provider
 
-Create or edit `~/.m2/settings.xml`:
+seatech-backend calls the custom endpoint `/realms/{realm}/ext/users`, provided by
+the closed-source `users-management-ext` Keycloak SPI. Its jar is **vendored** in
+`keycloak/providers/` (committed to the repository) and baked into the Keycloak image
+by `kc.sh build`, so no extra setup is required.
 
-```xml
-<settings>
-  <servers>
-    <server>
-      <id>devel-inero-com-pl-maven</id>
-      <configuration>
-        <httpHeaders>
-          <property>
-            <name>Private-Token</name>
-            <value>YOUR_ACCESS_TOKEN</value>
-          </property>
-        </httpHeaders>
-      </configuration>
-    </server>
-  </servers>
-</settings>
-```
-
-Replace `YOUR_ACCESS_TOKEN` with your generated token.
-
-### 3. Enable Automatic Library Updates (IntelliJ IDEA)
-
-1. Open **File → Settings**
-2. Navigate to **Build, Execution, Deployment → Build Tools → Maven**
-3. Check **"Always update snapshots"**
+To update it, replace the jar in `keycloak/providers/` and rebuild the Keycloak
+image.
 
 ---
 

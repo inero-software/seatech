@@ -9,6 +9,7 @@ import pl.inero.seatech.noa.entity.Entry;
 import pl.inero.seatech.noa.entity.Provision;
 import pl.inero.seatech.noa.entity.Quantity;
 import pl.inero.seatech.pricecalc.dto.ProvisionPriceDTO;
+import pl.inero.seatech.pricecalc.dto.QuantityDTO;
 import pl.inero.seatech.pricecalc.dto.RecipientDues;
 
 import java.math.BigDecimal;
@@ -23,7 +24,7 @@ import java.util.stream.Collectors;
 public class CommodityDuesEvaluationService {
     private final PriceCalculationService priceCalculationService;
 
-    private record TempProvisionData(UUID costTypeBid, BigDecimal tons, BigDecimal price, String currency, String recipient) {}
+    private record TempProvisionData(UUID costTypeBid, BigDecimal tons, BigDecimal price, String currency, String recipient, BigDecimal costTypePrice) {}
 
     private Map<String, List<TempProvisionData>> summarizeCommoditiesByRecipient(List<Provision> allProvisions) {
         return allProvisions.stream()
@@ -35,7 +36,8 @@ public class CommodityDuesEvaluationService {
                                 .reduce(BigDecimal.ONE, BigDecimal::multiply),
                         p.getPrice(),
                         p.getCostType().getCurrency(),
-                        Optional.ofNullable(p.getRecipient()).orElse("")
+                        Optional.ofNullable(p.getRecipient()).orElse(""),
+                        p.getCostType().getPrice()
                 ))
                 .collect(Collectors.groupingBy(TempProvisionData::recipient));
     }
@@ -43,6 +45,7 @@ public class CommodityDuesEvaluationService {
     private void addIspsFeeForRecipients(Map<String, List<TempProvisionData>> tempDataByRecipient, Map<String, CostType> ispsFeeByCurrency) {
         tempDataByRecipient.forEach((recipient, dues) -> {
             Map<String, BigDecimal> totalTonsByCurrency = dues.stream()
+                    .filter(d -> d.currency() != null)
                     .collect(Collectors.groupingBy(
                             TempProvisionData::currency,
                             Collectors.mapping(TempProvisionData::tons, Collectors.reducing(BigDecimal.ZERO, BigDecimal::add))
@@ -57,7 +60,8 @@ public class CommodityDuesEvaluationService {
                             totalTons,
                             ispsFee.getPrice().multiply(totalTons),
                             currency,
-                            recipient
+                            recipient,
+                            ispsFee.getPrice()
                     ));
                 }
             });
@@ -66,17 +70,26 @@ public class CommodityDuesEvaluationService {
 
     private RecipientDues tempDataToRecipientDues(String recipient, List<TempProvisionData> tempDues) {
         Map<String, BigDecimal> totalByCurrency = tempDues.stream()
+                .filter(d -> d.currency() != null)
                 .collect(Collectors.groupingBy(
                         TempProvisionData::currency,
                         Collectors.mapping(TempProvisionData::price, Collectors.reducing(BigDecimal.ZERO, BigDecimal::add))
                 ));
 
         List<ProvisionPriceDTO> dues = tempDues.stream()
-                .map(temp -> new ProvisionPriceDTO(
-                        temp.costTypeBid(),
-                        BigDecimalUtils.bigDecimalToCurrencyString(temp.price),
-                        temp.currency()
-                ))
+                .map(temp -> {
+                    List<QuantityDTO> quantities = List.of(
+                            new QuantityDTO(BigDecimalUtils.bigDecimalToCurrencyString(temp.tons), "ton")
+                    );
+
+                    return new ProvisionPriceDTO(
+                            temp.costTypeBid(),
+                            BigDecimalUtils.bigDecimalToCurrencyString(temp.price),
+                            temp.currency(),
+                            temp.costTypePrice != null ? BigDecimalUtils.bigDecimalToCurrencyString(temp.costTypePrice) : null,
+                            quantities
+                    );
+                })
                 .toList();
 
         return new RecipientDues(dues, priceCalculationService.formatTotals(totalByCurrency), recipient);

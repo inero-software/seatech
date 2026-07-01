@@ -9,11 +9,13 @@ import pl.inero.seatech.costtype.entity.CostCategory;
 import pl.inero.seatech.noa.entity.Entry;
 import pl.inero.seatech.noa.entity.Provision;
 import pl.inero.seatech.pricecalc.dto.ProvisionPriceDTO;
+import pl.inero.seatech.pricecalc.dto.QuantityDTO;
 import pl.inero.seatech.pricecalc.dto.RecipientDues;
 
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -37,11 +39,27 @@ public class ServiceDuesEvaluationService {
 
         List<ProvisionPriceDTO> serviceDues = allProvisions.stream()
                 .filter(p -> p.getCostType().getCategory() == CostCategory.SERVICE)
-                .map(p -> new ProvisionPriceDTO(
-                        p.getCostType().getBid(),
-                        BigDecimalUtils.bigDecimalToCurrencyString(p.getPrice()),
-                        p.getCostType().getCurrency()
-                ))
+                .map(p -> {
+                    String pricePer = BigDecimalUtils.bigDecimalToCurrencyString(p.getCostType().getPrice());
+
+                    List<QuantityDTO> quantities = null;
+                    if (p.getQuantities() != null && !p.getQuantities().isEmpty()) {
+                        quantities = p.getQuantities().stream()
+                                .map(q -> new QuantityDTO(
+                                        q.getValue() != null ? BigDecimalUtils.bigDecimalToCurrencyString(q.getValue()) : null,
+                                        SafeAccess.getOrNull(q.getUnit(), u -> u.getName())
+                                ))
+                                .collect(Collectors.toList());
+                    }
+
+                    return new ProvisionPriceDTO(
+                            p.getCostType().getBid(),
+                            BigDecimalUtils.bigDecimalToCurrencyString(p.getPrice()),
+                            p.getCostType().getCurrency(),
+                            pricePer,
+                            quantities
+                    );
+                })
                 .toList();
 
         if (serviceDues.isEmpty()) {

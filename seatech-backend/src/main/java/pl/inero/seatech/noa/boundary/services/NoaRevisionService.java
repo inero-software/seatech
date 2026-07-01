@@ -1,111 +1,125 @@
 package pl.inero.seatech.noa.boundary.services;
 
 import jakarta.persistence.EntityManager;
+import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.java.Log;
 import org.hibernate.envers.AuditReader;
 import org.hibernate.envers.AuditReaderFactory;
-import org.hibernate.envers.RevisionType;
 import org.hibernate.envers.query.AuditEntity;
 import org.springframework.stereotype.Service;
-import pl.inero.seatech.noa.entity.*;
+import pl.inero.seatech.config.revisions.entity.RevisionDescription;
+import pl.inero.seatech.noa.boundary.controllers.dto.EntryDTO;
+import pl.inero.seatech.noa.boundary.controllers.dto.NoaDTO;
+import pl.inero.seatech.noa.boundary.controllers.dto.ProposedDockingPositionDTO;
+import pl.inero.seatech.noa.boundary.mappers.NoaMapper;
+import pl.inero.seatech.noa.boundary.mappers.ProposedDockingRepositoryMapper;
+import pl.inero.seatech.noa.entity.Entry;
+import pl.inero.seatech.noa.entity.Noa;
+import pl.inero.seatech.noa.entity.ProposedDockingPosition;
 
 import java.util.List;
 
+import static pl.inero.seatech.config.revisions.RevisionDescriptionListener.SYSTEM_USER_ID;
+
 @Service
+@Log
 @RequiredArgsConstructor
 public class NoaRevisionService {
     private final EntityManager entityManager;
+    private final NoaMapper noaMapper;
+    private final ProposedDockingRepositoryMapper proposedDockingRepositoryMapper;
 
-    public Noa getPreviousVersion(Noa noa) {
+    public record NoaWithAutomationFlag(NoaDTO noaDTO, Boolean wasAutomated) {
+    }
+
+    private record NoaWithRevision(Noa noa, Number revisionNumber, Boolean wasAutomated) {
+    }
+
+    public NoaWithAutomationFlag getPreviousVersion(@NotNull Noa noa) {
         AuditReader auditReader = AuditReaderFactory.get(entityManager);
         List<Number> revisions = auditReader.getRevisions(Noa.class, noa.getId());
 
-        if (revisions.size() < 2) {
+        if (revisions == null || revisions.size() < 2) {
+            return null;
+        }
+        Number previousRevision = revisions.get(revisions.size() - 2);
+        Noa previousNoa = auditReader.find(Noa.class, noa.getId(), previousRevision);
+        Boolean wasAutomated = changesMadeAutomatically(previousRevision);
+
+        NoaWithRevision internalData = new NoaWithRevision(previousNoa, previousRevision, wasAutomated);
+
+        NoaDTO previousVersionDTO = mapToDTOWithProposedDockingPosition(internalData);
+
+        return new NoaWithAutomationFlag(previousVersionDTO, wasAutomated);
+    }
+
+    private ProposedDockingPosition loadProposedDockingPositionForEntry(AuditReader auditReader, Entry entry, Number revisionNumber) {
+        if (entry == null || entry.getId() <= 0) {
             return null;
         }
 
-        return findPreviousNoaRevision(auditReader, noa, revisions);
-    }
+        List<?> results = auditReader.createQuery()
+                .forRevisionsOfEntity(ProposedDockingPosition.class, true, true)
+                .add(AuditEntity.relatedId("entry").eq(entry.getId()))
+                .add(AuditEntity.revisionNumber().le(revisionNumber))
+                .addOrder(AuditEntity.revisionNumber().desc())
+                .setMaxResults(1)
+                .getResultList();
 
-    private Noa findPreviousNoaRevision(AuditReader auditReader, Noa noa, List<Number> revisions) {
-        for (int i = revisions.size() - 2; i >= 0; i--) {
-            Number revisionNumber = revisions.get(i);
-            Noa tempNoaRevision = auditReader.find(Noa.class, noa.getId(), revisionNumber);
-            return tempNoaRevision;
+        if (!results.isEmpty()) {
+            return (ProposedDockingPosition) results.getFirst();
         }
+
         return null;
     }
 
-    private void updateProvisionsAndQuantities(AuditReader auditReader, Number currentRevisionNumber, List<Provision> provisions) {
-        updateProvisions(auditReader, currentRevisionNumber, provisions);
-        updateQuantities(auditReader, currentRevisionNumber, provisions);
+    public Boolean changesMadeAutomatically(Number revisionNumber) {
+        AuditReader auditReader = AuditReaderFactory.get(entityManager);
+        RevisionDescription revInfo = auditReader.findRevision(RevisionDescription.class, revisionNumber);
+
+        return revInfo != null && SYSTEM_USER_ID.equals(revInfo.getUserId());
     }
 
-    @SuppressWarnings("unchecked")
-    private void updateProvisions(AuditReader auditReader, Number currentRevisionNumber, List<Provision> provisions) {
-        List<Object[]> resultList = auditReader.createQuery()
-                .forRevisionsOfEntity(Provision.class, false, true)
-                .add(AuditEntity.revisionNumber().eq(currentRevisionNumber))
-                .getResultList();
-
-        for (Object[] result : resultList) {
-            Provision provision = (Provision) result[0];
-            RevisionType revType = (RevisionType) result[2];
-
-            handleProvisionRevision(auditReader, currentRevisionNumber, provisions, provision, revType);
+    private NoaDTO mapToDTOWithProposedDockingPosition(NoaWithRevision data) {
+        if (data == null || data.noa() == null) {
+            return null;
         }
+
+        NoaDTO noaDTO = noaMapper.mapToDTO(data.noa());
+        addPreviousProposedDockingPosition(data, noaDTO);
+
+        return noaDTO;
     }
 
-    private void handleProvisionRevision(AuditReader auditReader, Number currentRevisionNumber, List<Provision> provisions, Provision provision, RevisionType revType) {
-        switch (revType.getRepresentation()) {
-            case 0: // ADD
-                provisions.removeIf(p -> p.getId() == provision.getId());
-                break;
-            case 1: // MOD
-                provisions.removeIf(p -> p.getId() == provision.getId());
-                provisions.add(provision);
-                break;
-            case 2: // DEL
-                Provision previousVersion = findPreviousProvisionVersion(auditReader, provision, currentRevisionNumber);
-                if (previousVersion != null) {
-                    provisions.add(previousVersion);
-                }
-                break;
-        }
-    }
+    private void addPreviousProposedDockingPosition(NoaWithRevision data, NoaDTO noaDTO) {
+        AuditReader auditReader = AuditReaderFactory.get(entityManager);
 
-    private Provision findPreviousProvisionVersion(AuditReader auditReader, Provision provision, Number currentRevisionNumber) {
-        Object[] previousVersion = (Object[]) auditReader.createQuery()
-                .forRevisionsOfEntity(Provision.class, false, true)
-                .add(AuditEntity.id().eq(provision.getId()))
-                .add(AuditEntity.revisionNumber().ne(currentRevisionNumber))
-                .addOrder(AuditEntity.revisionNumber().desc())
-                .setMaxResults(1)
-                .getSingleResult();
-        return (Provision) previousVersion[0];
-    }
+        for (EntryDTO entryDTO : noaDTO.getEntries()) {
+            Entry historicalEntry = data.noa().getEntries().stream()
+                    .filter(e -> e.getBid().equals(entryDTO.getBid()))
+                    .findFirst()
+                    .orElse(null);
 
-    @SuppressWarnings("unchecked")
-    private void updateQuantities(AuditReader auditReader, Number previousRevisionNumber, List<Provision> provisions) {
-        List<Object[]> quantityResults = auditReader.createQuery()
-                .forRevisionsOfEntity(Quantity.class, false, true)
-                .add(AuditEntity.revisionNumber().eq(previousRevisionNumber))
-                .getResultList();
-
-        for (Object[] quantityResult : quantityResults) {
-            Quantity quantity = (Quantity) quantityResult[0];
-            mapQuantityToProvision(provisions, quantity);
-        }
-    }
-
-    private void mapQuantityToProvision(List<Provision> provisions, Quantity quantity) {
-        for (Provision provision : provisions) {
-            if (quantity.getProvision() != null && provision.getId() == quantity.getProvision().getId()) {
-                List<Quantity> newQuantities = provision.getQuantities();
-                newQuantities.removeIf(q -> q.getUnit() != null && quantity.getUnit() != null && q.getUnit().getId() == quantity.getUnit().getId());
-                newQuantities.add(quantity);
-                provision.setQuantities(newQuantities);
+            if (historicalEntry == null) {
+                continue;
             }
+
+            ProposedDockingPosition historicalPosition = loadProposedDockingPositionForEntry(
+                    auditReader,
+                    historicalEntry,
+                    data.revisionNumber()
+            );
+
+            if (historicalPosition == null) {
+                continue;
+            }
+
+            ProposedDockingPositionDTO positionDTO = proposedDockingRepositoryMapper.safeMapToDTO(
+                    historicalPosition,
+                    new ProposedDockingRepositoryMapper.ProposedDockingPositionMappingContext(historicalEntry.getId())
+            );
+            entryDTO.setProposedDockingPosition(positionDTO);
         }
     }
 }

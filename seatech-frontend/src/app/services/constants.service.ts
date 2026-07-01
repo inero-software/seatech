@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { Enums, Info } from '../models/constants.model';
+import { Enums, ServerConfig } from '../models/constants.model';
 
 @Injectable({
   providedIn: 'root'
@@ -13,7 +13,7 @@ export class ConstantsService {
     return this.httpClient.get<Enums>('/api/constants/enums');
   }
   
-  getInfo(): Observable<Info> {
-    return this.httpClient.get<Info>('/api/constants/info');
+  getInfo(): Observable<ServerConfig> {
+    return this.httpClient.get<ServerConfig>('/api/constants/config');
   }
 }

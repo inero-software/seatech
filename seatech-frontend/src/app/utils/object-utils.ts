@@ -15,3 +15,16 @@ export function copyFieldsByKey(sources: any[], targets: any[], key: string, fie
 export function updateCostTypeTranslations(sourceCostTypes: CostTypeDTO[], targetCostTypes: CostTypeDTO[]) {
     copyFieldsByKey(sourceCostTypes, targetCostTypes, 'bid', ['name', 'description']);
 }
+
+export function anyTruthyField(obj: any): boolean {
+  if (Array.isArray(obj)) {
+    return obj.some(anyTruthyField);
+  }
+  else if (typeof obj === 'object' && obj !== null) {
+    return Object.values(obj).some(anyTruthyField);
+  }
+  else {
+    // primitive
+    return !!obj;
+  }
+}

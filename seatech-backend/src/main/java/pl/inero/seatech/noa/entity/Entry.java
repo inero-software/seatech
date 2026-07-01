@@ -53,13 +53,19 @@ public class Entry {
     @Column(columnDefinition = "bpchar")
     private String berthNumber;
     private String nextPort;
+    private String nextPortCountryCode;
+    private String nextPortCode;
     private String lastPort;
+    private String lastPortCountryCode;
+    private String lastPortCode;
 
     @Column(columnDefinition = "text")
     private String remarks;
 
-    @Enumerated(EnumType.STRING)
+    @ManyToOne
+    @JoinColumn(name = "cargo_operations")
     private CargoOperations cargoOperations;
+
     @Column(columnDefinition = "text")
     private String cargoOperationsNotes;
 

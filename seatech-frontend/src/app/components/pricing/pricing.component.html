@@ -1,5 +1,5 @@
 <app-layout-with-header *transloco="let t; prefix: 'pricing'">
-	<p-toast></p-toast>
+
     <p-confirmDialog></p-confirmDialog>
 
     <p-dialog [(visible)]="cancelDialogVisible" [header]="t('cancelConfirmation')" [modal]="true" [draggable]="false">
@@ -65,6 +65,18 @@
                                             ({{row.edit?.date | date: 'dd/MM/yyyy'}})
                                         </div>
                                     </div>
+                                </li>
+                            }
+                            @if (dateChanged(row)) {
+                                <li>{{ t('effectiveDate') }}: 
+                                    @if (row.cost.plannedPriceUpdate) {
+                                        {{row.cost.plannedPriceUpdate.date | date: 'dd/MM/yyyy'}}
+                                    }
+                                    @else {
+                                        -
+                                    }
+                                    -> 
+                                    {{row.edit?.date | date: 'dd/MM/yyyy'}}
                                 </li>
                             }
                             @if (perNoaChanged(row)) {
@@ -217,7 +229,7 @@
                 }
     
                 <div class="create-field">
-                    <label>{{ t('unit') }}</label>
+                    <label>{{ selectedTab() === 'SHIPPING_DUE' ? t('currency') : t('unit') }}</label>
                     <input 
                         formControlName="unit"
                         type="text" 
@@ -226,7 +238,7 @@
                     
                     <div class="error">
                         @if (createForm?.get('unit')?.invalid && createForm?.get('unit')?.touched) {
-                            {{ t(selectedTab() == 'SHIPPING_DUE' ? 'invalidCurrency' : 'invalidUnits') }}
+                            {{ t(getUnitErrorMessageKey()) }}
                         }
                     </div>
                 </div>
@@ -381,7 +393,9 @@
                     </td>
                     <td class="name-col" [pTooltip]="cost.description" showDelay="300">{{cost.name}}</td>
                     <td class="translation-edit-col">
-                        <i *ngIf="!cost.disabled" class="pi pi-pen-to-square translate-icon action-icon" (click)="showTranslationDialog(cost)"></i>
+                        @if (cost.tag !== 'VARIABLE_ELECTRICITY') {
+                            <i class="pi pi-pen-to-square translate-icon action-icon" (click)="showTranslationDialog(cost)"></i>
+                        }
                     </td>
                     @if(!shippingDuesTab) {
                         <td class="quays-col">{{quayNames(cost.quayBids)}}</td>
@@ -416,9 +430,9 @@
                         </td>
                     }
                     <td class="edit-col">
-                        @if(edit === undefined && !cost.disabled) {
+                        @if(edit === undefined) {
                             <i class="pi pi-pen-to-square edit-icon action-icon" (click)="addEdit(row)"></i>
-                            <i class="pi pi-ban disable-icon action-icon" (click)="showDisableCostTypeConfirmation(cost)"></i>
+                            <i [class]="'pi disable-icon action-icon ' + (cost.disabled ? 'pi-circle' : 'pi-ban')" (click)="showToggleDisabledCostTypeConfirmation(cost)"></i>
                         }
                     </td>
 
@@ -530,7 +544,7 @@
             </ng-template>
         </p-table>
         <div class="actions-bar">
-            <button pButton type="button" (click)="toggleShowDisabled()" [label]="t(showDisabled() ? 'hideDisabled' : 'showDisabled')" [disabled]="loadingRows()" [outlined]="true"></button>
+            <button pButton type="button" (click)="toggleShowDisabled()" [label]="t(showDisabled() ? 'hideDisabled' : 'showDisabled')" [disabled]="loadingRows() || onlyEditing().length > 0" [outlined]="true"></button>
             <button pButton type="button" (click)="showCreateDialog()" [label]="t('create')"></button>
             @if(onlyEditing().length > 0) {
                 <button pButton type="button" (click)="showSaveDialog()" [label]="t('saveChanges')" [disabled]="onlyEdited().length == 0 || anyEditInvalid()"></button>

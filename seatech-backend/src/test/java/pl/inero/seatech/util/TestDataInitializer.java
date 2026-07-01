@@ -16,8 +16,10 @@ import pl.inero.seatech.costtype.entity.Unit;
 import pl.inero.seatech.noa.boundary.controllers.dto.EntryDTO;
 import pl.inero.seatech.noa.boundary.controllers.dto.NoaDTO;
 import pl.inero.seatech.noa.boundary.controllers.dto.ShipDTO;
+import pl.inero.seatech.noa.control.repositories.CargoOperationsRepository;
 import pl.inero.seatech.noa.control.repositories.ProvisionRepository;
 import pl.inero.seatech.noa.control.repositories.ShipRepository;
+import pl.inero.seatech.noa.control.repositories.ShipTypeRepository;
 import pl.inero.seatech.noa.entity.*;
 
 import java.math.BigDecimal;
@@ -38,26 +40,28 @@ public class TestDataInitializer {
     private final ShipRepository shipRepository;
     private final AuthContext authContext;
     private final UnitRepository unitRepository;
+    private final CargoOperationsRepository cargoOperationsRepository;
+    private final ShipTypeRepository shipTypeRepository;
 
-    public static List<NoaDTO> initializeNoaDtos() {
+    public static List<NoaDTO> initializeNoaDtos(List<CargoOperations> allCargoOperations, List<ShipType> allShipTypes) {
         ZonedDateTime now = ZonedDateTime.now().withNano(0);
 
         return List.of(
                 createNoaDTO("1234567", "vessel1", "PL", "sign1", "owner1", now.plusDays(1), now.plusDays(2),
-                        CargoOperations.SHORE_CRANE, "start1", "remarks1", NoaState.SUBMITTED),
+                        allCargoOperations.get(0), "start1", "remarks1", NoaState.SUBMITTED, allShipTypes.get(0)),
                 createNoaDTO("7654321", "vessel2", "DE", "sign2", "owner2", now.plusDays(10), now.plusDays(12),
-                        CargoOperations.CONVEYOR_BELT, "start2", "remarks2", NoaState.PRIVATE),
+                        allCargoOperations.get(1), "start2", "remarks2", NoaState.PRIVATE, allShipTypes.get(1)),
                 createNoaDTO("2345678", "different name", "DE", "sign3", "different owner", now.plusDays(20), now.plusDays(22),
-                        CargoOperations.SELF_LOADING_OR_DISCHARGING, "different start", "different remarks", NoaState.SUBMITTED)
+                        allCargoOperations.get(2), "different start", "different remarks", NoaState.SUBMITTED, allShipTypes.get(2))
         );
     }
 
     private static NoaDTO createNoaDTO(String imo, String vesselName, String nationalityCode, String callSign, String ownerName,
                                        ZonedDateTime eta, ZonedDateTime etd, CargoOperations cargoOperations,
-                                       String cargoOperationsNotes, String remarks, NoaState state) {
+                                       String cargoOperationsNotes, String remarks, NoaState state, ShipType shipType) {
         return NoaDTO.builder()
                 .entries(new ArrayList<>(List.of(createEntryDTO(eta, etd, remarks, cargoOperations, cargoOperationsNotes, state))))
-                .ship(createShipDTO(imo, vesselName, nationalityCode, callSign, ownerName))
+                .ship(createShipDTO(imo, vesselName, nationalityCode, callSign, ownerName, shipType.getValue()))
                 .build();
     }
 
@@ -67,7 +71,7 @@ public class TestDataInitializer {
                 .nextPort("next port")
                 .purpose("purpose")
                 .remarks(remarks)
-                .cargoOperations(cargoOperations)
+                .cargoOperations(cargoOperations.getValue())
                 .cargoOperationsNotes(cargoOperationsNotes)
                 .eta(eta)
                 .etd(etd)
@@ -78,7 +82,7 @@ public class TestDataInitializer {
                 .build();
     }
 
-    private static ShipDTO createShipDTO(String imo, String vesselName, String nationalityCode, String callSign, String ownerName) {
+    private static ShipDTO createShipDTO(String imo, String vesselName, String nationalityCode, String callSign, String ownerName, String shipType) {
         return ShipDTO.builder()
                 .imo(imo)
                 .name(vesselName)
@@ -88,10 +92,12 @@ public class TestDataInitializer {
                 .grossTonnage(new BigDecimal("1.00"))
                 .netTonnage(new BigDecimal("1.00"))
                 .deadweight(new BigDecimal("1.00"))
+                .length(new BigDecimal("1.00"))
+                .shipType(shipType)
                 .build();
     }
 
-    private static Ship constructShip() {
+    private Ship constructShip() {
         var ship = new Ship();
         ship.setImo("1234567");
         ship.setName("name");
@@ -102,14 +108,15 @@ public class TestDataInitializer {
         ship.setNetTonnage(new BigDecimal("1.00"));
         ship.setDeadweight(new BigDecimal("1.00"));
         ship.setLength(new BigDecimal("1.00"));
+        ship.setShipType(shipTypeRepository.findFirstBy());
         return ship;
     }
 
-    public static NoaDTO constructNoaDTO() {
+    public NoaDTO constructNoaDTO() {
         ZonedDateTime now = ZonedDateTime.now().withNano(0);
 
         return createNoaDTO("1234567", "name", "PL", "sign", "owner", now.plusDays(1), now.plusDays(2),
-                CargoOperations.CONVEYOR_BELT, "start", "remarks", NoaState.SUBMITTED);
+                cargoOperationsRepository.findFirstBy(), "start", "remarks", NoaState.SUBMITTED, shipTypeRepository.findFirstBy());
     }
 
     public Noa constructNoa() {
@@ -131,7 +138,7 @@ public class TestDataInitializer {
         entry.setNextPort("nextPort");
         entry.setPurpose("purpose");
         entry.setRemarks("remarks");
-        entry.setCargoOperations(CargoOperations.SHORE_CRANE);
+        entry.setCargoOperations(cargoOperationsRepository.findFirstBy());
         entry.setCargoOperationsNotes("Cargo operations notes");
         entry.setEta(dateTime.plusDays(1));
         entry.setEtd(dateTime.plusDays(2));

@@ -66,7 +66,7 @@ public class CostTypeService {
 
         if (excludeDisabled && noaBid != null) {
             Noa noa = noaService.getNoaByBid(noaBid);
-            if (noa == null) throw new CostTypeException(HttpStatus.NOT_FOUND, "NoA not found.");
+            if (noa == null) throw new CostTypeException(HttpStatus.NOT_FOUND, "costtype.notfound");
 
             List<UUID> acceptedDisabled = noa.getEntries().stream()
                     .flatMap(entry -> entry.getProvisions().stream())
@@ -98,7 +98,7 @@ public class CostTypeService {
                 .count() == edits.size();
 
         if (!uniqueBids) {
-            throw new CostTypeException(HttpStatus.BAD_REQUEST, "Duplicate updates.");
+            throw new CostTypeException(HttpStatus.BAD_REQUEST, "costtype.duplicate.updates");
         }
 
         return costTypeRepository.findAllByBidIn(bids);
@@ -107,7 +107,7 @@ public class CostTypeService {
     private void validateCostTypeEdits(List<CostType> entities, List<CostTypeEditDTO> edits) {
         boolean allEntitiesFound = entities.size() == edits.size();
         if (!allEntitiesFound) {
-            throw new CostTypeException(HttpStatus.NOT_FOUND, "One or more cost types not found.");
+            throw new CostTypeException(HttpStatus.NOT_FOUND, "costtype.not.found");
         }
     }
 
@@ -202,7 +202,7 @@ public class CostTypeService {
                     .orElseThrow();
 
             if (costType.getCategory() != CostCategory.SHIPPING_DUE && edit.getRules() != null) {
-                throw new CostTypeException(HttpStatus.BAD_REQUEST, "Shipping due rules are only allowed for shipping due cost types.");
+                throw new CostTypeException(HttpStatus.BAD_REQUEST, "costtype.shipping.due.rules.only");
             }
 
             updateCostType(costType, edit, allQuays);
@@ -245,16 +245,21 @@ public class CostTypeService {
 
     public void updateCostTypeTranslations(UUID bid, List<TranslationDTO> translations) {
         CostType costType = costTypeRepository.findByBid(bid);
+
+        if (CostTypeTag.VARIABLE_ELECTRICITY.equals(costType.getTag())) {
+            throw new CostTypeException(HttpStatus.BAD_REQUEST, "costtype.translations.immutable");
+        }
+
         translations.forEach(t -> updateTranslation(costType, t));
         costTypeRepository.save(costType);
     }
 
     private void validateRulesPresence(CostCategory category, ShippingDueRulesDTO dto) {
         if (category == CostCategory.SHIPPING_DUE && dto == null) {
-            throw new CostTypeException(HttpStatus.BAD_REQUEST, "Shipping due rules are required for shipping due cost types.");
+            throw new CostTypeException(HttpStatus.BAD_REQUEST, "costtype.shipping.due.rules.required");
         }
         if (category != CostCategory.SHIPPING_DUE && dto != null) {
-            throw new CostTypeException(HttpStatus.BAD_REQUEST, "Shipping due rules are only allowed for shipping due cost types.");
+            throw new CostTypeException(HttpStatus.BAD_REQUEST, "costtype.shipping.due.rules.only");
         }
     }
 
@@ -264,9 +269,9 @@ public class CostTypeService {
         costTypeRepository.save(ct);
     }
 
-    public void disableCostType(UUID bid) {
+    public void setCostTypeDisabled(UUID bid, boolean disabled) {
         CostType ct = costTypeRepository.findByBid(bid);
-        ct.setDisabled(true);
+        ct.setDisabled(disabled);
         costTypeRepository.save(ct);
     }
 
@@ -278,7 +283,7 @@ public class CostTypeService {
             CostType ct = costTypes.stream()
                     .filter(c -> c.getBid().equals(uuid))
                     .findFirst()
-                    .orElseThrow(() -> new CostTypeException(HttpStatus.NOT_FOUND, "Cost type not found."));
+                    .orElseThrow(() -> new CostTypeException(HttpStatus.NOT_FOUND, "costtype.not.found.single"));
             ordered.add(ct);
         }
 

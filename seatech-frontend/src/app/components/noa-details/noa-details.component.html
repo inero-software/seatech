@@ -9,7 +9,6 @@
   />
 </div>
 <div *ngIf="rendered && noa" class="h-full flex flex-column">
-  <p-toast />
   <p-confirmDialog />
   <p-tabView *transloco="let t; prefix: 'noaDetails'" [activeIndex]="openTab" (onChange)="changeTab($event)">
     <p-tabPanel [header]="t('details')" [hidden]="openTab !== 0">
@@ -41,7 +40,7 @@
             <strong>{{ t("callSign") }}:</strong> {{ noa().ship.callSign }}
           </div>
           <div class="detail-item" id="cy-details-ship-type">
-            <strong>{{ t("shipType") }}:</strong> {{ ('shipType.' + noa().ship.shipType) | transloco}}
+            <strong>{{ t("shipType") }}:</strong> {{ noa().ship.shipType ? (('shipType.' + noa().ship.shipType) | transloco) : '' }}
           </div>
           <div class="detail-item" *ngIf="noa().ship.shipType == 'OTHER'">
             <strong>{{ t("shipTypeOther") }}:</strong> {{ noa().ship.shipTypeOther }}
@@ -123,7 +122,7 @@
               <ng-container
                 *ngFor="let quantity of service.quantities; let i = index"
               >
-                {{ quantity }} {{ service.costType.units[i]?.name ?? "" }}
+                {{ quantity }} {{ getUnitName(service.costType.units, i) }}
               </ng-container>
             </div>
           </ng-container>
@@ -153,7 +152,7 @@
               <ng-container
                 *ngFor="let quantity of service.quantities; let i = index"
               >
-                {{ quantity }} {{ service.costType.units[i]?.name ?? "" }}
+                {{ quantity }} {{ getUnitName(service.costType.units, i) }}
               </ng-container>
             </div>
           </ng-container>
@@ -173,23 +172,33 @@
       class="highlight-button"
       id="cy-noa-edit-button"
     ></button>
+    <button pButton
+            type="button"
+            severity="info"
+            [label]="(selectedEntry() ? 'noa.invoiceEntry' : 'noa.invoiceNoa') | transloco"
+            (click)="showInvoiceDialog()"
+            class="highlight-button"
+            id="cy-invoice-button"
+    ></button>
     @if (selectedEntry()) {
-      <button pButton
-              type="button"
-              severity="info"
-              [label]="('noa.invoice' | transloco)"
-              (click)="showInvoiceDialog()"
-              class="highlight-button"
-              id="cy-invoice-button"
-      ></button>
-      <app-noa-invoice-dialog
+      <app-invoice-dialog-entry
         [visible]="displayInvoiceDialog"
         [allCostTypes]="costTypes"
         [invoiceDues]="selectedEntry()!.invoiceDues!"
         [companyName]="noa().companyName"
         [vesselName]="noa().ship.name"
         (onHide)="displayInvoiceDialog = false">
-      </app-noa-invoice-dialog>
+      </app-invoice-dialog-entry>
+    }
+    @else {
+      <app-invoice-dialog-noa
+        [visible]="displayInvoiceDialog"
+        [allCostTypes]="costTypes"
+        [companyName]="noa().companyName"
+        [vesselName]="noa().ship.name"
+        (onHide)="displayInvoiceDialog = false"
+        [noa]="noa()">
+      </app-invoice-dialog-noa>
     }
   </div>
 </div>

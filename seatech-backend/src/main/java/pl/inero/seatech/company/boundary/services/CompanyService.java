@@ -39,7 +39,7 @@ public class CompanyService {
                 .orElseThrow(() -> new EntityNotFoundException("Company not found"));
 
         if (!userDataService.isCompanyEmpty(company)) {
-            throw new CompanyException(HttpStatus.BAD_REQUEST, "Cannot delete company with users");
+            throw new CompanyException(HttpStatus.BAD_REQUEST, "company.delete.has.users");
         }
 
         companyRepository.delete(company);
@@ -53,7 +53,7 @@ public class CompanyService {
 
     public void updateCompany(CompanyDTO request) {
         Company company = companyRepository.findByBid(request.bid())
-                .orElseThrow(() -> new CompanyException(HttpStatus.NOT_FOUND, "Company not found"));
+                .orElseThrow(() -> new CompanyException(HttpStatus.NOT_FOUND, "company.notfound"));
 
         company.setName(request.name());
         company.setEmailAddress(request.emailAddress());

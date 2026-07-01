@@ -18,14 +18,16 @@ public class IgnorelistController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public void addToIgnorelist(@RequestBody ImoListItem imoListItem) {
+    public ResponseEntity<Void> addToIgnorelist(@RequestBody ImoListItem imoListItem) {
         ignorelistService.add(imoListItem);
+        return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 
     @DeleteMapping("/{imo}")
     @ResponseStatus(HttpStatus.OK)
-    public void removeFromIgnorelist(@PathVariable String imo) {
+    public ResponseEntity<Void> removeFromIgnorelist(@PathVariable String imo) {
         ignorelistService.remove(imo);
+        return ResponseEntity.ok().build();
     }
 
     @GetMapping()

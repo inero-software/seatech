@@ -12,8 +12,6 @@ import pl.inero.seatech.noa.boundary.controllers.dto.EntryDTO;
 import pl.inero.seatech.noa.boundary.controllers.dto.ProvisionDTO;
 import pl.inero.seatech.noa.entity.Entry;
 import pl.inero.seatech.noa.entity.Entry_;
-import pl.inero.seatech.noa.entity.Noa;
-import pl.inero.seatech.noa.entity.Noa_;
 import pl.inero.seatech.quay.boundary.controllers.dto.QuayBollardAvailabilityDTO;
 import pl.inero.seatech.quay.boundary.controllers.dto.QuayDTO;
 import pl.inero.seatech.quay.boundary.mappers.QuayMapper;
@@ -134,8 +132,20 @@ public class QuayService {
         entryQuery.select(entryRoot);
 
         Predicate dateRangePredicate = cb.and(
-                cb.lessThanOrEqualTo(entryRoot.get(Entry_.eta), DateUtils.zonedToLocal(entry.getEtd(), appProperties.getPortTimezoneId())),
-                cb.greaterThanOrEqualTo(entryRoot.get(Entry_.etd), DateUtils.zonedToLocal(entry.getEta(), appProperties.getPortTimezoneId()))
+            cb.lessThanOrEqualTo(
+                cb.coalesce(entryRoot.get(Entry_.aisArrival), entryRoot.get(Entry_.eta)),
+                DateUtils.zonedToLocal(
+                    entry.getEffectiveDeparture(),
+                    appProperties.getPortTimezoneId()
+                )
+            ),
+            cb.greaterThanOrEqualTo(
+                cb.coalesce(entryRoot.get(Entry_.aisDeparture), entryRoot.get(Entry_.etd)),
+                DateUtils.zonedToLocal(
+                    entry.getEffectiveArrival(),
+                    appProperties.getPortTimezoneId()
+                )
+            )
         );
 
         Predicate quayPredicate = cb.equal(entryRoot.get(Entry_.quay).get(Quay_.id), quay.getId());

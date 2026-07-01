@@ -14,14 +14,25 @@
 :host .field.highlight {
   label,
   input,
-  ::ng-deep * .p-inputtext, {
+  ::ng-deep * .p-inputtext {
     color: red !important;
   }
 }
 
 p-autoComplete::ng-deep {
-  .p-autocomplete {
+  .p-autocomplete,
+  .p-autocomplete-input {
     width: 100%;
+  }
+}
+
+.field-pair {
+  display: flex;
+  gap: 0.5rem;
+
+  .half-field {
+    flex: 1;
+    min-width: 0;
   }
 }
 

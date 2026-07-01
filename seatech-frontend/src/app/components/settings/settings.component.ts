@@ -18,9 +18,8 @@ import { MessageService } from 'primeng/api';
 import { FloatLabelModule } from 'primeng/floatlabel';
 import { InputTextModule } from 'primeng/inputtext';
 import { KeycloakService } from 'keycloak-angular';
-
-const AVAILABLE_MANUAL_LOCALES = ['en', 'pl'];
-const FALLBACK_MANUAL_LOCALE = 'en';
+import { getErrorMessage } from '../../utils/validation-utils';
+import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-settings',
@@ -77,7 +76,7 @@ export class SettingsComponent {
         .updateUserProfile(updatedUser)
         .pipe(
           tap(() => this.onSuccess()),
-          catchError(async () => this.onError()),
+          catchError(async (e) => this.onError(e)),
           finalize(() => this.loading.set(false))
         )
         .subscribe();
@@ -99,21 +98,16 @@ export class SettingsComponent {
     });
   }
 
-  private onError() {
+  private onError(e: any = null) {
     this.messageService.add({
       severity: 'error',
-      summary: this.translocoService.translate('error'),
-      detail: this.translocoService.translate('settings.profile.error'),
+      summary: this.translocoService.translate('settings.profile.error'),
+      detail: getErrorMessage(e),
     });
   }
 
   userManualPath() {
-    let locale = this.translocoService.getActiveLang();
-    if (!AVAILABLE_MANUAL_LOCALES.includes(locale)) {
-      locale = FALLBACK_MANUAL_LOCALE;
-    }
-
-    return `assets/manual/user-manual-${locale}.pdf`;
+    return `assets/manual/user-manual-${environment.manualLocale}.pdf`;
   }
 
   async changePassword() {

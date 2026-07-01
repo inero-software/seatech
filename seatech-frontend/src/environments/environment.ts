@@ -12,4 +12,13 @@ export const environment = {
   imoAutocompleteTimeout: 0,
   languages: ['en'],
   portName: null,
+  manualLocale: 'en',
+
+  // feature flags
+  showNoSelectedQuayWarning: true,
+  showFormCalendarStepForAgentsWhenCreating: true,
+  formStep4MapType: 'custom',
+  displayCalendarInNavbar: true,
+  enablePublicCalendar: true,
+  enablePortCountryCode: false,
 };

@@ -1,11 +1,17 @@
-.import-button {
+.import-button::ng-deep {
+  button {
     background-color: var(--highlight-color);
     border: none;
     color: black;
-}
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+    border-top: 1.25px solid #d1d5db;
+    border-bottom: 1.25px solid #d1d5db;
+  }
 
-.import-button:hover {
+  button:hover {
     background-color: var(--highlight-color-darker);
+  }
 }
 
 .form-container {
@@ -24,9 +30,21 @@
 :host .field.highlight {
   label,
   input,
-  ::ng-deep * .p-inputtext, {
+  ::ng-deep * .p-inputtext {
     color: red !important;
   }
+}
+
+:host .field.import-changed {
+  label,
+  input,
+  ::ng-deep * .p-inputtext {
+    color: green !important;
+  }
+}
+
+:host .field.has-suggestions label {
+  color: orangered !important;
 }
 
 .pi-question-circle {
@@ -36,4 +54,35 @@
 
 .pi-question-circle:hover {
   opacity: 1;
+}
+
+p-autoComplete::ng-deep {
+  .p-autocomplete,
+  .p-autocomplete-input {
+    width: 100%;
+  }
+}
+
+.field-pair {
+  display: flex;
+  gap: 0.5rem;
+
+  .half-field {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+#aisDeparture:not(:last-child)::ng-deep .p-datepicker-trigger {
+  border-top-right-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+}
+
+.ais-departure-suggestion {
+  padding: 0.5rem;
+  cursor: pointer;
+}
+
+.ais-departure-suggestion:hover {
+  background-color: #f3f4f6;
 }

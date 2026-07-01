@@ -1,5 +1,7 @@
-import { NoaState, CargoOperations } from '../../../models/noa.model';
+import { DocumentDTO } from '../../../models/document.model';
+import { NoaState } from '../../../models/noa.model';
 import { ProvisionDTO } from '../../../models/provision.model';
+import { ProposedDockingPositionDTO } from '../../../models/map-selection.model';
 
 // keep in sync with pl.inero.seatech.vesselfinderapi.boundary.dto.VesselDetailsDTO
 export interface ShipForm {
@@ -16,8 +18,10 @@ export interface ShipForm {
   etd: Date;
   aisArrival: Date | null;
   aisDeparture: Date | null;
-  callSign: string;
+  callSign: string | null;
   nextPort: string;
+  nextPortCode: string;
+  nextPortCountryCode: string;
   length: number;
   shipType: string;
 }
@@ -25,10 +29,12 @@ export interface ShipForm {
 export interface ShipDetailsForm {
   purposeOfCall: string;
   lastPort: string;
+  lastPortCode: string;
+  lastPortCountryCode: string;
 }
 
 export interface ServicesForm {
-  cargoOperations: CargoOperations;
+  cargoOperations: string; // One of the values from the /enums endpoint
   cargoOperationsNotes: string;
   remarks: string;
 }
@@ -42,6 +48,8 @@ export interface NoaDTO {
   berthNumber?: string | null;
   multipleEntry: boolean;
   companyName: string | null;
+  aggregateInvoiceDues: AggregateInvoiceDues | undefined;
+  files: DocumentDTO[] | null;
 }
 
 export type EntryDTO = {
@@ -59,8 +67,12 @@ export type EntryDTO = {
   berthNumber: string | null;
   nextPort: string;
   lastPort: string;
+  nextPortCode: string;
+  nextPortCountryCode: string;
+  lastPortCode: string;
+  lastPortCountryCode: string;
   purpose: string;
-  cargoOperations: CargoOperations;
+  cargoOperations: string; // One of the values from the /enums endpoint
   cargoOperationsNotes: string;
   remarks: string;
   quayBid: string | null;
@@ -70,14 +82,16 @@ export type EntryDTO = {
   provisions: ProvisionDTO[];
   issuer: string | null;
   issuerFullName: string | null;
+  issuerPortStaffMember: boolean | null;
   companyId: number | null;
+  proposedDockingPosition?: ProposedDockingPositionDTO | null;
 };
 
 export type ShipDTO = {
   imo: string;
   name: string;
   owner: string;
-  shipType: ShipType;
+  shipType: string; // One of the values from the /enums endpoint
   shipTypeOther: string | null;
   nationalityCode: string;
   callSign: string;
@@ -87,31 +101,18 @@ export type ShipDTO = {
   length: number;
 };
 
-export enum ShipType {
-  COMMODITY = 'COMMODITY',
-  TUGBOAT = 'TUGBOAT',
-  WORKBOAT = 'WORKBOAT',
-  BARGE_PONTOON = 'BARGE_PONTOON',
-  FISHING = 'FISHING',
-  PATROL = 'PATROL',
-  OTHER = 'OTHER'
-}
-
-export const ALL_SHIP_TYPES = [
-  ShipType.COMMODITY,
-  ShipType.TUGBOAT,
-  ShipType.WORKBOAT,
-  ShipType.BARGE_PONTOON,
-  ShipType.FISHING,
-  ShipType.PATROL,
-  ShipType.OTHER
-];
-
 export type ProvisionPriceDTO = {
   bid: string;
   price: string;
   currency: string;
+  pricePer: string;
+  quantities: QuantityDTO[] | null
 }
+
+export type QuantityDTO = {
+  amount: string;
+  unit: string | null;
+};
 
 export type RecipientDues = {
   dues: ProvisionPriceDTO[];
@@ -131,6 +132,20 @@ export type InvoiceDues = {
   shippingDuesBasedOnAis: boolean;
   calculatedOnFrontend?: boolean;
 };
+
+export type AggregateInvoiceDues = {  
+  // Shipping dues calculated per NoA
+  sharedShippingDues: ProvisionPriceDTO[];
+  sharedShippingDuesTotals: {[currency: string]: string};
+
+  // Totals of all entries in NoA
+  shippingDuesTotals: {[currency: string]: string};
+  duesTotals: {[currency: string]: string};
+
+  // recipient -> (currency -> amount)
+  recipientTotals: {[recipient: string]: {[currency: string]: string}};
+}
+
 
 export const EMPTY_INVOICE_DUES: InvoiceDues = {
   commodityDues: [],
@@ -161,17 +176,21 @@ export const SHIP_FORM_MOCK: ShipForm = {
   aisDeparture: null,
   callSign: 'ABCD',
   nextPort: 'Next Port',
-  shipType: ShipType.COMMODITY,
+  nextPortCode: 'XXXXX',
+  nextPortCountryCode: "XX",
+  shipType: "COMMODITY",
   length: 100,
 };
 
 export const SHIP_DETAILS_FORM_MOCK: ShipDetailsForm = {
   purposeOfCall: 'Other',
   lastPort: 'Last Port',
+  lastPortCode: 'XXXXX',
+  lastPortCountryCode: "XX"
 };
 
 export const SERVICES_FORM_MOCK: ServicesForm = {
   cargoOperationsNotes: 'Notes',
   remarks: 'Remarks',
-  cargoOperations: CargoOperations.SHORE_CRANE
+  cargoOperations: "SHORE_CRANE"
 };

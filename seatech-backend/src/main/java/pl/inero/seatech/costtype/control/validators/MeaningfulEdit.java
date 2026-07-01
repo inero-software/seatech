@@ -11,7 +11,7 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 @Constraint(validatedBy = MeaningfulEditValidator.class)
 public @interface MeaningfulEdit {
-    String message() default "At least one of the fields must be filled";
+    String message() default "{costtype.edit.meaningful}";
 
     // Boilerplate
     Class<?>[] groups() default {};

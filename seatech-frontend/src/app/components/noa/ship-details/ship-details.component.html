@@ -22,9 +22,25 @@
 
     <div class="form-col">
       <div class="field" [ngClass]="{'highlight': hasDifference('lastPort')}">
-        <label for="lastPort">{{ t('lastPort') }} *</label>
-        <input id="lastPort" type="text" pInputText formControlName="lastPort"
-               [ngClass]="{'ng-invalid ng-dirty': fc['lastPort'].touched && fc['lastPort'].invalid}">
+        <label for="lastPort">{{ t('lastPort') }} {{starIfRequired('lastPort')}}</label>
+        @if (enablePortCountryCode) {
+          <p-autoComplete
+              inputId="lastPort"
+              formControlName="lastPort"
+              [suggestions]="lastPortSuggestions"
+              (completeMethod)="searchLastPortSuggestions($event)"
+              [forceSelection]="false"
+              appendTo="body"
+              (onSelect)="onLastPortSelect($event)"
+              [ngClass]="{'ng-invalid ng-dirty': fc['lastPort'].touched && fc['lastPort'].invalid}">
+            <ng-template let-item pTemplate="item">
+              {{ item.portCode }} - {{ item.portName }}
+            </ng-template>
+          </p-autoComplete>
+        } @else {
+          <input id="lastPort" type="text" pInputText formControlName="lastPort"
+                 [ngClass]="{'ng-invalid ng-dirty': fc['lastPort'].touched && fc['lastPort'].invalid}">
+        }
         <small class="error-message">
           @if (fc["lastPort"].touched && fc["lastPort"].errors?.['required']) {
             {{ t('lastPortRequired') }}
@@ -34,6 +50,36 @@
             &nbsp;
           }
         </small>
+      </div>
+      <div class="field-pair" *ngIf="enablePortCountryCode">
+        <div class="field half-field" [ngClass]="{'highlight': hasDifference('lastPortCode')}">
+          <label for="lastPortCode">{{ t('lastPortCode') }}</label>
+          <input id="lastPortCode" type="text" pInputText formControlName="lastPortCode" maxlength="10"
+                 style="text-transform: uppercase"
+                 (keyup)="fc['lastPortCode'].setValue(fc['lastPortCode'].value?.toUpperCase())"
+                 [ngClass]="{'ng-invalid ng-dirty': fc['lastPortCode'].touched && fc['lastPortCode'].invalid}">
+          <small class="error-message">
+            @if (fc["lastPortCode"].touched && fc["lastPortCode"].errors?.['pattern']) {
+              {{ t('lastPortCodeInvalid') }}
+            } @else {
+              &nbsp;
+            }
+          </small>
+        </div>
+        <div class="field half-field" [ngClass]="{'highlight': hasDifference('lastPortCountryCode')}">
+          <label for="lastPortCountryCode">{{ t('lastPortCountryCode') }}</label>
+          <input id="lastPortCountryCode" type="text" pInputText formControlName="lastPortCountryCode" maxlength="2"
+                 style="text-transform: uppercase"
+                 (keyup)="fc['lastPortCountryCode'].setValue(fc['lastPortCountryCode'].value?.toUpperCase())"
+                 [ngClass]="{'ng-invalid ng-dirty': fc['lastPortCountryCode'].touched && fc['lastPortCountryCode'].invalid}">
+          <small class="error-message">
+            @if (fc["lastPortCountryCode"].touched && fc["lastPortCountryCode"].errors?.['pattern']) {
+              {{ t('lastPortCountryCodeInvalid') }}
+            } @else {
+              &nbsp;
+            }
+          </small>
+        </div>
       </div>
     </div>
 
@@ -128,6 +174,21 @@
         </p-table>
       </div>
     </div>
+
+    @if (showFilesSection()) {
+      <div class="full-width">
+        <div class="field">
+          <label>{{ t('files') }}</label>
+          <app-file-table
+            [readonly]="readonlyDocuments()"
+            [documents]="documents()"
+            (documentsChange)="documentsChange.emit($event)"
+            [multipartUploads]="multipartUploads()"
+            (multipartUploadsChange)="multipartUploadsChange.emit($event)"
+          />
+        </div>
+      </div>
+    }
 
   </form>
 </div>

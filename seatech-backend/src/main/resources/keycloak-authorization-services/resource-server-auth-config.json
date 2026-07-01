@@ -206,7 +206,8 @@
       "uris": [
         "/quay",
         "/quay/available-quays",
-        "/quay/{id}/occupancy"
+        "/quay/{id}/occupancy",
+        "/quay/vesselfinder-map"
       ],
       "scopes": [
         {
@@ -374,9 +375,39 @@
       },
       {
         "name": "POST"
-      }
-    ],
-    "icon_uri": ""
+        }
+      ],
+      "icon_uri": ""
+    },
+    {
+      "name": "document-resource",
+      "ownerManagedAccess": false,
+      "displayName": "Document Resource",
+      "attributes": {},
+      "uris": [
+        "/documents/*"
+      ],
+      "scopes": [
+        {
+          "name": "GET"
+        }
+      ],
+      "icon_uri": ""
+    },
+    {
+      "name": "exports-resource",
+      "ownerManagedAccess": false,
+      "displayName": "Exports Resource",
+      "attributes": {},
+      "uris": [
+        "/export/*"
+      ],
+      "scopes": [
+        {
+          "name": "POST"
+        }
+      ],
+      "icon_uri": ""
     }
   ],
   "policies": [
@@ -761,6 +792,30 @@
       "decisionStrategy": "AFFIRMATIVE",
       "config": {
         "resources": "[\"multiple-entry-list-resource\"]",
+        "applyPolicies": "[\"Port Staff policy\"]"
+      }
+    },
+    {
+      "name": "Download documents",
+      "description": "",
+      "type": "scope",
+      "logic": "POSITIVE",
+      "decisionStrategy": "AFFIRMATIVE",
+      "config": {
+        "resources": "[\"document-resource\"]",
+        "scopes": "[\"GET\"]",
+        "applyPolicies": "[\"All Users Policy\"]"
+      }
+    },
+    {
+      "name": "Export",
+      "description": "",
+      "type": "scope",
+      "logic": "POSITIVE",
+      "decisionStrategy": "AFFIRMATIVE",
+      "config": {
+        "resources": "[\"exports-resource\"]",
+        "scopes": "[\"POST\"]",
         "applyPolicies": "[\"Port Staff policy\"]"
       }
     }

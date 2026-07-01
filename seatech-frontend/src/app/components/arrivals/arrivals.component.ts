@@ -1,10 +1,10 @@
-import { Component, computed, inject, OnInit, signal, WritableSignal } from '@angular/core';
+import { Component, computed, inject, OnDestroy, OnInit, signal, ViewChild, WritableSignal } from '@angular/core';
 import { LayoutWithHeaderComponent } from '../layout-with-header/layout-with-header.component';
 import { ToastModule } from 'primeng/toast';
 import { Router } from '@angular/router';
 import { MessageService, TreeTableNode } from 'primeng/api';
 import { DatePipe, NgIf, NgStyle } from '@angular/common';
-import { TreeTableModule } from 'primeng/treetable';
+import { TreeTable, TreeTableModule } from 'primeng/treetable';
 import { EntryDTO, NoaDTO } from '../noa/models/form-models';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { CalendarModule } from 'primeng/calendar';
@@ -27,7 +27,7 @@ import { CheckboxModule } from 'primeng/checkbox';
 import { MultiSelectModule } from 'primeng/multiselect';
 import { AccordionModule } from 'primeng/accordion';
 import { SelectButtonModule } from 'primeng/selectbutton';
-import {finalize, tap} from 'rxjs';
+import {finalize, tap, catchError, EMPTY, Subscription} from 'rxjs';
 import { TooltipModule } from 'primeng/tooltip';
 import {NoaStatusUpdate} from '../../models/noa-status-update';
 import {WebsocketService} from '../../services/websocket-service';
@@ -36,9 +36,13 @@ import { Quay } from '../../models/quay.model';
 import { Store } from '@ngrx/store';
 import { selectQuay } from '../../store/quays/quays.reducer';
 import { IconComponent } from "../icon/icon.component";
-import { selectNoaState } from '../../store/enums/enum.reducer';
+import { selectExportColumn, selectNoaState } from '../../store/enums/enum.reducer';
 import { ArrivalsTreeService, NoaTableData } from '../../services/arrivals-tree.service';
 import { OverlayPanelModule } from 'primeng/overlaypanel';
+import { ExportService } from '../../services/export.service';
+import { selectDefaultExportColumns } from '../../store/serverConfig/serverConfig.reducer';
+import { DialogModule } from 'primeng/dialog';
+import { ListboxModule } from "primeng/listbox";
 
 const STORAGE_SORTS_FILTERS_KEY = 'arrivalsSortsAndFilters';
 
@@ -69,12 +73,14 @@ const STORAGE_SORTS_FILTERS_KEY = 'arrivalsSortsAndFilters';
     TranslocoPipe,
     IconComponent,
     NgIf,
-    OverlayPanelModule
+    OverlayPanelModule,
+    DialogModule,
+    ListboxModule
 ],
   templateUrl: './arrivals.component.html',
   styleUrls: ['./arrivals.component.scss'],
 })
-export class ArrivalsComponent implements OnInit {
+export class ArrivalsComponent implements OnInit, OnDestroy {
   private messageService = inject(MessageService);
   private router = inject(Router);
   private apiService = inject(NoaApiService);
@@ -84,6 +90,9 @@ export class ArrivalsComponent implements OnInit {
   private store = inject(Store);
   private datePipe = new DatePipe('en-US');
   private arrivalsTreeService = inject(ArrivalsTreeService);
+  private exportService = inject(ExportService);
+
+  subscriptions: Subscription[] = [];
 
   // state
   noaList: WritableSignal<NoaDTO[]> = signal([]);
@@ -112,18 +121,40 @@ export class ArrivalsComponent implements OnInit {
   allStates = signal<NoaState[]>([]);
   selectedStates = signal<NoaState[]>([]);
 
+  // export
+  allColumns = signal<string[]>([]);
+  selectedColumns = signal<string[]>([]);
+  exportColumnSelectionDialogVisible = false;
+  downloadingExport = false;
+
   getNoaStateColor = getNoaStateColor;
+
+  @ViewChild('table') 
+  set tableLoaded(table: TreeTable) {
+    if (table && !this.table) {
+      table.filterGlobal(this.globalFilter(), 'contains');
+    }
+
+    this.table = table;
+  }
+  table: TreeTable | undefined;
 
   constructor() {
     this.loadNoaStates();
     this.handleNavigationToast();
     this.subscribeToNoaStatusUpdates();
-    this.store.select(selectQuay).subscribe((quays) => this.quays.set(quays));
+    this.subscriptions.push(this.store.select(selectQuay).subscribe((quays) => this.quays.set(quays)));
+    this.subscriptions.push(this.store.select(selectExportColumn).subscribe((columns) => this.allColumns.set(columns)));
+    this.subscriptions.push(this.store.select(selectDefaultExportColumns).subscribe((defaultColumns) => this.selectedColumns.set(defaultColumns)));
     this.loadCriteria();
   }
 
   ngOnInit() {
     this.criteria.sortDirection = SortDirection.DESC;
+  }
+
+  ngOnDestroy() {
+    this.subscriptions.forEach((sub) => sub.unsubscribe());
   }
 
   onDateRangeChange(event: any) {
@@ -143,7 +174,7 @@ export class ArrivalsComponent implements OnInit {
   }
 
   private loadNoaStates() {
-    this.store.select(selectNoaState).subscribe((states) => this.allStates.set(states));
+    this.subscriptions.push(this.store.select(selectNoaState).subscribe((states) => this.allStates.set(states)));
   }
 
   formatSelectedStates(states: string[] | null | undefined) {
@@ -327,5 +358,27 @@ export class ArrivalsComponent implements OnInit {
     this.criteria.searchString = event.globalFilter != null ? event.globalFilter : '';
     this.criteria.sortBy = event.sortField != undefined ? event.sortField.toUpperCase() : NoaSortBy.UPDATE_DATE;
     this.criteria.sortDirection = event.sortOrder == -1 ? SortDirection.DESC : SortDirection.ASC;
+  }
+
+  displayExportButton() {
+    return this.authService.isPortStaff();
+  }
+
+  downloadSpreadsheet() {
+    this.downloadingExport = true;
+
+    this.exportService
+      .downloadNoaExport(this.criteria, this.selectedColumns())
+      .pipe(
+        catchError(() => {
+          this.messageService.add({
+            severity: 'error',
+            summary: this.translocoService.translate('arrivals.exportError'),
+          });
+          return EMPTY;
+        }),
+        finalize(() => (this.downloadingExport = false))
+      )
+      .subscribe();
   }
 }

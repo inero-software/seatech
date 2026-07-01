@@ -1,6 +1,7 @@
 import { CanDeactivate } from '@angular/router';
-import { Injectable } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
+import { TranslocoService } from '@jsverse/transloco';
 
 export interface ComponentCanDeactivate {
   canDeactivate: () => boolean | Observable<boolean>;
@@ -8,9 +9,11 @@ export interface ComponentCanDeactivate {
 
 @Injectable()
 export class PendingChangesGuard implements CanDeactivate<ComponentCanDeactivate> {
+  private translocoService = inject(TranslocoService);
+
   canDeactivate(component: ComponentCanDeactivate): boolean | Observable<boolean> {
     return component.canDeactivate()
       ? true
-      : confirm('You have unsaved changes. Press Cancel to stay and save these changes, or OK to lose these changes.');
+      : confirm(this.translocoService.translate('unsavedChangesWarning'));
   }
 }

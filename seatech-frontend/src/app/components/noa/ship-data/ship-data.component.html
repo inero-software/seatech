@@ -2,11 +2,18 @@
   <form [formGroup]="form()" class="form-grid">
     <div class="form-col">
         <div class="field" [ngClass]="{'highlight': hasDifference('imo')}">
-        <label for="imo">{{ t('imo') }} *</label>
-        <div class="p-inputgroup">
-            <input id="imo" type="text" pInputText formControlName="imo" [ngClass]="{'ng-invalid ng-dirty': fc['imo'].touched && fc['imo'].invalid}">
-            <button type="button" pButton [label]="t('importData')" (click)="importData()" [disabled]="importDisabled" class="import-button" [loading]="loading"></button>
-        </div>
+            <label for="imo">{{ t('imo') }} *</label>
+            <div class="p-inputgroup">
+                <input id="imo" type="text" pInputText formControlName="imo" [ngClass]="{'ng-invalid ng-dirty': fc['imo'].touched && fc['imo'].invalid}">
+                <p-splitButton
+                      [label]="t('importData')"
+                      (onClick)="importData(false)"
+                      [disabled]="importDisabled"
+                      class="import-button"
+                      [icon]="loading ? 'pi pi-spin pi-spinner' : ''"
+                      [model]="importButtonOptions"
+                ></p-splitButton>
+            </div>
             <small class="error-message">
                 @if (fc["imo"].touched && fc["imo"].errors?.['required']) {
                     {{ t('imoRequired') }}
@@ -19,7 +26,7 @@
                 }
             </small>
         </div>
-        <div class="field" [ngClass]="{'highlight': hasDifference('callSign')}">
+        <div class="field" [ngClass]="{'highlight': hasDifference('callSign'), 'import-changed': wasChangedByImport('callSign')}">
             <label for="callSign">{{ t('callSign') }} *</label>
             <input id="callSign" type="text" pInputText formControlName="callSign" [ngClass]="{'ng-invalid ng-dirty': fc['callSign'].touched && fc['callSign'].invalid}">
             <small class="error-message">
@@ -34,7 +41,7 @@
                 }
             </small>
         </div>
-        <div class="field" [ngClass]="{'highlight': hasDifference('vesselName')}">
+        <div class="field" [ngClass]="{'highlight': hasDifference('vesselName'), 'import-changed': wasChangedByImport('vesselName')}">
             <label for="vesselName">{{ t('vesselName') }} *</label>
             <input id="vesselName" type="text" pInputText formControlName="vesselName"  [ngClass]="{'ng-invalid ng-dirty': fc['vesselName'].touched && fc['vesselName'].invalid}">
             <small class="error-message">
@@ -52,7 +59,7 @@
                 }
             </small>
         </div>
-        <div class="field" [ngClass]="{'highlight': hasDifference('nationalityCode')}">
+        <div class="field" [ngClass]="{'highlight': hasDifference('nationalityCode'), 'import-changed': wasChangedByImport('nationalityCode')}">
             <label for="nationalityCode">{{ t('nationalityCode') }} *</label>
             <input id="nationalityCode" type="text" style="text-transform: uppercase" pInputText maxlength="2" formControlName="nationalityCode" [ngClass]="{'ng-invalid ng-dirty': fc['nationalityCode'].touched && fc['nationalityCode'].invalid}" (keyup)="fc['nationalityCode'].setValue(fc['nationalityCode'].value?.toUpperCase())">
             <small class="error-message">
@@ -67,7 +74,7 @@
                 }
             </small>
         </div>
-        <div class="field" [ngClass]="{'highlight': hasDifference('shipType')}">
+        <div class="field" [ngClass]="{'highlight': hasDifference('shipType'), 'import-changed': wasChangedByImport('shipType')}">
             <label for="shipType">{{ t('shipType') }} *</label>
 
             <p-dropdown id="shipType" formControlName="shipType" [options]="shipTypeOptions"
@@ -95,7 +102,7 @@
                 }
             </small>
         </div>
-        <div class="field" [ngClass]="{'highlight': hasDifference('shipTypeOther')}" *ngIf="form().get('shipType')?.value === 'OTHER'">
+        <div class="field" [ngClass]="{'highlight': hasDifference('shipTypeOther'), 'import-changed': wasChangedByImport('shipTypeOther')}" *ngIf="form().get('shipType')?.value === 'OTHER'">
             <label for="shipTypeOther">{{ t('shipTypeOther') }}</label>
             <input id="shipTypeOther" type="text" pInputText formControlName="shipTypeOther" [ngClass]="{'ng-invalid ng-dirty': fc['shipTypeOther'].touched && fc['shipTypeOther'].invalid}">
             <small class="error-message">
@@ -110,9 +117,25 @@
                 }
             </small>
         </div>
-        <div class="field" [ngClass]="{'highlight': hasDifference('nextPort')}">
-            <label for="nextPort">{{ t('nextPort') }} *</label>
-            <input id="nextPort" type="text" pInputText formControlName="nextPort" [ngClass]="{'ng-invalid ng-dirty': fc['nextPort'].touched && fc['nextPort'].invalid}">
+        <div class="field" [ngClass]="{'highlight': hasDifference('nextPort'), 'import-changed': wasChangedByImport('nextPort')}">
+            <label for="nextPort">{{ t('nextPort') }} {{ starIfRequired('nextPort') }}</label>
+            @if (enablePortCountryCode) {
+              <p-autoComplete
+                  inputId="nextPort"
+                  formControlName="nextPort"
+                  [suggestions]="nextPortSuggestions"
+                  (completeMethod)="searchNextPortSuggestions($event)"
+                  [forceSelection]="false"
+                  appendTo="body"
+                  (onSelect)="onNextPortSelect($event)"
+                  [ngClass]="{'ng-invalid ng-dirty': fc['nextPort'].touched && fc['nextPort'].invalid}">
+                <ng-template let-item pTemplate="item">
+                  {{ item.portCode }} - {{ item.portName }}
+                </ng-template>
+              </p-autoComplete>
+            } @else {
+              <input id="nextPort" type="text" pInputText formControlName="nextPort" [ngClass]="{'ng-invalid ng-dirty': fc['nextPort'].touched && fc['nextPort'].invalid}">
+            }
             <small class="error-message">
                 @if (fc["nextPort"].touched && fc["nextPort"].errors?.['required']) {
                     {{ t('nextPortRequired') }}
@@ -125,7 +148,37 @@
                 }
             </small>
         </div>
-        <div class="field" [ngClass]="{'highlight': hasDifference('eta')}">
+        <div class="field-pair" *ngIf="enablePortCountryCode">
+            <div class="field half-field" [ngClass]="{'highlight': hasDifference('nextPortCode'), 'import-changed': wasChangedByImport('nextPortCode')}">
+                <label for="nextPortCode">{{ t('nextPortCode') }}</label>
+                <input id="nextPortCode" type="text" pInputText formControlName="nextPortCode" maxlength="10"
+                       style="text-transform: uppercase"
+                       (keyup)="fc['nextPortCode'].setValue(fc['nextPortCode'].value?.toUpperCase())"
+                       [ngClass]="{'ng-invalid ng-dirty': fc['nextPortCode'].touched && fc['nextPortCode'].invalid}">
+                <small class="error-message">
+                    @if (fc["nextPortCode"].touched && fc["nextPortCode"].errors?.['pattern']) {
+                        {{ t('nextPortCodeInvalid') }}
+                    } @else {
+                        &nbsp;
+                    }
+                </small>
+            </div>
+            <div class="field half-field" [ngClass]="{'highlight': hasDifference('nextPortCountryCode'), 'import-changed': wasChangedByImport('nextPortCountryCode')}">
+                <label for="nextPortCountryCode">{{ t('nextPortCountryCode') }}</label>
+                <input id="nextPortCountryCode" type="text" pInputText formControlName="nextPortCountryCode" maxlength="2"
+                       style="text-transform: uppercase"
+                       (keyup)="fc['nextPortCountryCode'].setValue(fc['nextPortCountryCode'].value?.toUpperCase())"
+                       [ngClass]="{'ng-invalid ng-dirty': fc['nextPortCountryCode'].touched && fc['nextPortCountryCode'].invalid}">
+                <small class="error-message">
+                    @if (fc["nextPortCountryCode"].touched && fc["nextPortCountryCode"].errors?.['pattern']) {
+                        {{ t('nextPortCountryCodeInvalid') }}
+                    } @else {
+                        &nbsp;
+                    }
+                </small>
+            </div>
+        </div>
+        <div class="field" [ngClass]="{'highlight': hasDifference('eta'), 'import-changed': wasChangedByImport('eta')}">
             <label for="eta">{{ t('eta') }} *</label>
             <p-calendar
                 appendTo="body"
@@ -135,8 +188,8 @@
                 [showTime]="true"
                 hourFormat="24"
                 dateFormat="dd/mm/yy"
-                (onInput)="recalculateCosts()"
-                (onSelect)="recalculateCosts()">
+                (onInput)="onEtaChanged()"
+                (onSelect)="onEtaChanged()">
             </p-calendar>
             <small class="error-message">
                 @if (fc["eta"].touched && fc["eta"].errors?.['required']) {
@@ -150,7 +203,7 @@
                 }
             </small>
         </div>
-        <div class="field" [ngClass]="{'highlight': hasDifference('aisArrival')}" *ngIf="showAisTimes()">
+        <div class="field" [ngClass]="{'highlight': hasDifference('aisArrival'), 'import-changed': wasChangedByImport('aisArrival')}" *ngIf="showAisTimes()">
             <label for="aisArrival">
                 {{ t('aisArrival') }}
                 <i class="pi pi-question-circle" [pTooltip]="t('aisEditingTooltip')" *ngIf="showAisTooltips()"></i>
@@ -178,7 +231,7 @@
     </div>
 
     <div class="form-col">
-        <div class="field" [ngClass]="{'highlight': hasDifference('maxDraftArrival')}">
+        <div class="field" [ngClass]="{'highlight': hasDifference('maxDraftArrival'), 'import-changed': wasChangedByImport('maxDraftArrival')}">
             <label for="maxDraftArrival">{{ t('draftArrival') }} *</label>
             <p-inputNumber id="maxDraftArrival" formControlName="maxDraftArrival" [minFractionDigits]="2" [ngClass]="{'ng-invalid ng-dirty': fc['maxDraftArrival'].touched && fc['maxDraftArrival'].invalid}"></p-inputNumber>
             <small class="error-message">
@@ -193,7 +246,7 @@
                 }
             </small>
         </div>
-        <div class="field" [ngClass]="{'highlight': hasDifference('maxDraftDeparture')}">
+        <div class="field" [ngClass]="{'highlight': hasDifference('maxDraftDeparture'), 'import-changed': wasChangedByImport('maxDraftDeparture')}">
             <label for="maxDraftDeparture">{{ t('draftDeparture') }} *</label>
             <p-inputNumber id="maxDraftDeparture" formControlName="maxDraftDeparture" [minFractionDigits]="2" [ngClass]="{'ng-invalid ng-dirty': fc['maxDraftDeparture'].touched && fc['maxDraftDeparture'].invalid}"></p-inputNumber>
             <small class="error-message">
@@ -208,7 +261,7 @@
                 }
             </small>
         </div>
-        <div class="field" [ngClass]="{'highlight': hasDifference('grossTonnage')}">
+        <div class="field" [ngClass]="{'highlight': hasDifference('grossTonnage'), 'import-changed': wasChangedByImport('grossTonnage')}">
             <label for="grossTonnage">{{ t('grossTonnage') }} *</label>
             <p-inputNumber id="grossTonnage" formControlName="grossTonnage" [minFractionDigits]="getUnitData('ton').decimalPlaces" [maxFractionDigits]="getUnitData('ton').decimalPlaces" (onBlur)="fc['grossTonnage'].setValue(NoaComponent.validateStep(fc['grossTonnage'].value, getUnitData('ton').stepSize))" [ngClass]="{'ng-invalid ng-dirty': fc['grossTonnage'].touched && fc['grossTonnage'].invalid}" (onInput)="recalculateCosts()" [suffix]="'noa.shipDetails.tons' | transloco"></p-inputNumber>
             <small class="error-message">
@@ -223,7 +276,7 @@
                 }
             </small>
         </div>
-        <div class="field" [ngClass]="{'highlight': hasDifference('netTonnage')}">
+        <div class="field" [ngClass]="{'highlight': hasDifference('netTonnage'), 'import-changed': wasChangedByImport('netTonnage')}">
             <label for="netTonnage">{{ t('netTonnage') }} *</label>
             <p-inputNumber id="netTonnage" formControlName="netTonnage" [minFractionDigits]="getUnitData('ton').decimalPlaces" [maxFractionDigits]="getUnitData('ton').decimalPlaces" (onBlur)="fc['grossTonnage'].setValue(NoaComponent.validateStep(fc['grossTonnage'].value, getUnitData('ton').stepSize))" [ngClass]="{'ng-invalid ng-dirty': fc['netTonnage'].touched && fc['netTonnage'].invalid}" [suffix]="'noa.shipDetails.tons' | transloco"></p-inputNumber>
             <small class="error-message">
@@ -238,7 +291,7 @@
                 }
             </small>
         </div>
-        <div class="field" [ngClass]="{'highlight': hasDifference('deadweight')}">
+        <div class="field" [ngClass]="{'highlight': hasDifference('deadweight'), 'import-changed': wasChangedByImport('deadweight')}">
             <label for="deadweight">{{ t('deadweight') }} *</label>
             <p-inputNumber id="deadweight" formControlName="deadweight" [minFractionDigits]="getUnitData('ton').decimalPlaces" [maxFractionDigits]="getUnitData('ton').decimalPlaces" (onBlur)="fc['grossTonnage'].setValue(NoaComponent.validateStep(fc['grossTonnage'].value, getUnitData('ton').stepSize))" [ngClass]="{'ng-invalid ng-dirty': fc['deadweight'].touched && fc['deadweight'].invalid}" [suffix]="'noa.shipDetails.tons' | transloco"></p-inputNumber>
             <small class="error-message">
@@ -253,8 +306,8 @@
                 }
             </small>
         </div>
-        <div class="field">
-            <label for="length" [ngClass]="{'highlight': hasDifference('length')}">{{ t('length') }} *</label>
+        <div class="field" [ngClass]="{'highlight': hasDifference('length'), 'import-changed': wasChangedByImport('length')}">
+            <label for="length">{{ t('length') }} *</label>
             <p-inputNumber id="length" formControlName="length" [minFractionDigits]="2" [ngClass]="{'ng-invalid ng-dirty': fc['length'].touched && fc['length'].invalid}" (onInput)="recalculateCosts()" [suffix]="'noa.shipDetails.meters' | transloco"></p-inputNumber>
             <small class="error-message">
                 @if (fc["length"].touched && fc["length"].errors?.['required']) {
@@ -268,7 +321,7 @@
                 }
             </small>
         </div>
-        <div class="field" [ngClass]="{'highlight': hasDifference('ownerName')}">
+        <div class="field" [ngClass]="{'highlight': hasDifference('ownerName'), 'import-changed': wasChangedByImport('ownerName')}">
             <label for="ownerName">{{ t('ownerName') }} *</label>
             <input id="ownerName" type="text" pInputText formControlName="ownerName" [ngClass]="{'ng-invalid ng-dirty': fc['ownerName'].touched && fc['ownerName'].invalid}">
             <small class="error-message">
@@ -286,7 +339,7 @@
                 }
             </small>
         </div>
-        <div class="field" [ngClass]="{'highlight': hasDifference('etd')}">
+        <div class="field" [ngClass]="{'highlight': hasDifference('etd'), 'import-changed': wasChangedByImport('etd')}">
             <label for="etd">{{ t('etd') }} *</label>
             <p-calendar
                 #etdCal
@@ -315,25 +368,44 @@
                 }
             </small>
         </div>
-        <div class="field" [ngClass]="{'highlight': hasDifference('aisDeparture')}" *ngIf="showAisTimes()">
+        <div class="field" [ngClass]="{'highlight': hasDifference('aisDeparture'), 'import-changed': wasChangedByImport('aisDeparture'), 'has-suggestions': aisDepartureSuggestions().length}" *ngIf="showAisTimes()">
             <label for="aisDeparture">
                 {{ t('aisDeparture') }}
                 <i class="pi pi-question-circle" [pTooltip]="t('aisEditingTooltip')" *ngIf="showAisTooltips()"></i>
             </label>
-            <p-calendar
-                #aisDepCal
-                appendTo="body"
-                id="aisDeparture"
-                formControlName="aisDeparture"
-                [showIcon]="true"
-                [showTime]="true"
-                hourFormat="24"
-                dateFormat="dd/mm/yy"
-                [minDate]="form().get('aisArrival')?.value"
-                (onInput)="recalculateCosts()"
-                (onSelect)="recalculateCosts()"
-                (onShow)="setCalendarMonth(aisDepCal, 'aisArrival')">
-            </p-calendar>
+            <p-inputGroup>
+              <p-calendar
+                  #aisDepCal
+                  appendTo="body"
+                  id="aisDeparture"
+                  formControlName="aisDeparture"
+                  [showIcon]="true"
+                  [showTime]="true"
+                  hourFormat="24"
+                  dateFormat="dd/mm/yy"
+                  [minDate]="form().get('aisArrival')?.value"
+                  (onInput)="recalculateCosts()"
+                  (onSelect)="recalculateCosts()"
+                  (onShow)="setCalendarMonth(aisDepCal, 'aisArrival')">
+              </p-calendar>
+              @if (aisDepartureSuggestions().length > 0) {
+                <p-overlayPanel #aisDepartureSuggestionsOverlay styleClass="ais-departure-overlay">
+                  @for (suggestion of aisDepartureSuggestions(); track $index) {
+                    <div class="ais-departure-suggestion" (click)="applyAisDepartureSuggestion(suggestion); aisDepartureSuggestionsOverlay.hide()">
+                      {{ suggestion | date: 'dd/MM/yyyy HH:mm' }}
+                    </div>
+                  }
+                </p-overlayPanel>
+                <button type="button" pButton
+                    icon="pi pi-chevron-down"
+                    [disabled]="fc['aisDeparture'].disabled"
+                    (click)="aisDepartureSuggestionsOverlay.toggle($event)"
+                ></button>
+              }
+            </p-inputGroup>
+            @if (aisDepartureSuggestions().length > 0) {
+              <small>{{ t('aisDepartureSuggestionsInfo', { count: aisDepartureSuggestions().length }) }}</small>
+            }
             <small class="error-message">
                 @if (aisDateFieldsTouched && form().errors?.['aisEarlierThan']) {
                     {{ t('aisDepartureInvalid') }}

@@ -1,0 +1,74 @@
+<div *transloco="let t; prefix: 'noa.invoiceData'">
+  <p-dialog [(visible)]="visible" [modal]="true" [draggable]="false" styleClass="invoice-dialog" (onHide)="onHide.emit()">
+    <ng-template pTemplate="header">
+      <div class="p-dialog-title">
+        @if (!isEstimated()) {
+          {{ t('header') }}
+        }
+        @else {
+            {{ t('headerEstimated') }}
+            <i class="pi pi-question-circle" [pTooltip]="getTooltip()"></i>
+        }
+      </div>
+    </ng-template>
+    
+    <table>
+
+      @if (aggInv().sharedShippingDues.length > 0) {
+        <app-section-row [text]="t('commonShippingDues')" [strong]="true"></app-section-row>
+        
+        <app-header-row></app-header-row>
+        <app-provision-rows [provisionPrices]="aggInv().sharedShippingDues" [nameOfCostTypeWithBid]="nameOfCostTypeWithBid.bind(this)"></app-provision-rows>
+        <app-total-rows [totals]="aggInv().sharedShippingDuesTotals"></app-total-rows>
+
+        <tr><td colspan="4" class="table-divider"></td></tr>
+      }
+
+      @for (entry of noa().entries; track entry.berthNumber) {
+        @let inv = entry.invoiceDues;
+
+        @if (inv) {
+          <app-section-row [text]="t('entrySection', { berthNumber: entry.berthNumber })" [strong]="true"></app-section-row>
+
+          @if (inv!.shippingDues.length > 0) {
+            <app-section-row [text]="'pricing.SHIPPING_DUE' | transloco"></app-section-row>
+            <app-header-row></app-header-row>
+            <app-provision-rows [provisionPrices]="inv!.shippingDues" [nameOfCostTypeWithBid]="nameOfCostTypeWithBid.bind(this)"></app-provision-rows>
+            <app-total-rows [totals]="inv!.shippingDuesTotals"></app-total-rows>
+          }
+
+          @if (inv!.serviceDues?.dues && inv!.serviceDues!.dues.length > 0) {
+            <app-section-row [text]="'pricing.SERVICE' | transloco"></app-section-row>
+            <app-header-row></app-header-row>
+            <app-provision-rows [provisionPrices]="inv!.serviceDues!.dues" [nameOfCostTypeWithBid]="nameOfCostTypeWithBid.bind(this)"></app-provision-rows>
+            <app-total-rows [totals]="inv!.serviceDues!.totals"></app-total-rows>
+          }
+
+          @for (recipientDues of inv!.commodityDues; track recipientDues.recipient) {
+            <app-section-row [text]="t('commodityDuesHeader', { recipient: recipientDues.recipient })"></app-section-row>
+            <app-header-row></app-header-row>
+            <app-provision-rows [provisionPrices]="recipientDues.dues" [nameOfCostTypeWithBid]="nameOfCostTypeWithBid.bind(this)"></app-provision-rows>
+            <app-total-rows [totals]="recipientDues.totals"></app-total-rows>
+          }
+
+          <app-section-row [text]="t('totalForEntry', { berthNumber: entry.berthNumber })"></app-section-row>
+          <app-total-rows [totals]="inv!.duesTotals"></app-total-rows>
+        }
+
+        <tr><td colspan="4" class="table-divider"></td></tr>
+      }
+
+      <app-section-row [text]="t('totalsPerRecipient')" [strong]="true"></app-section-row>
+      @for (recipient of Object.keys(aggInv().recipientTotals); track recipient) {
+        <app-section-row [text]="recipient"></app-section-row>
+        <app-total-rows [totals]="aggInv().recipientTotals[recipient]"></app-total-rows>
+      }
+
+      <tr><td colspan="4" class="table-divider"></td></tr>
+
+      <app-section-row [text]="t('grandTotal')" [strong]="true"></app-section-row>
+      <app-total-rows [totals]="aggInv().duesTotals"></app-total-rows>
+    </table>
+
+  </p-dialog>
+</div>

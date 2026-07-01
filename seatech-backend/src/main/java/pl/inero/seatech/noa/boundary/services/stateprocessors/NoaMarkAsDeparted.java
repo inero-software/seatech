@@ -21,17 +21,17 @@ public class NoaMarkAsDeparted extends NoaStateProcessor {
     @Override
     protected void validate(Entry entry, NoaState state) throws NoaException {
         if (entry == null) {
-            throw new NoaException(HttpStatus.NOT_FOUND, "Noa not found");
+            throw new NoaException(HttpStatus.NOT_FOUND, "noa.notfound");
         }
         if (entry.getState() != NoaState.CONFIRMED && entry.getState() != NoaState.VERIFIED) {
-            throw new NoaException(HttpStatus.BAD_REQUEST, "Only a confirmed or verified NoA can be marked as departed.");
+            throw new NoaException(HttpStatus.BAD_REQUEST, "noa.departed.state.invalid");
         }
         if (!authContext.isUserInAnyRole(Roles.ROLE_PORT_COORDINATOR, Roles.ROLE_PORT_CONTROLLER)) {
-            throw new NoaException(HttpStatus.FORBIDDEN, "Only port staff can mark NoAs as departed.");
+            throw new NoaException(HttpStatus.FORBIDDEN, "noa.departed.forbidden");
         }
 
-        if (entry.getAisArrival() == null || entry.getAisDeparture() == null) {
-            throw new NoaException(HttpStatus.BAD_REQUEST, "AIS arrival and departure times must be set.");
+        if (entry.getState() != NoaState.VERIFIED && (entry.getAisArrival() == null || entry.getAisDeparture() == null)) {
+            throw new NoaException(HttpStatus.BAD_REQUEST, "noa.departed.ais.required");
         }
     }
 

@@ -93,6 +93,10 @@ export class PriceCalculationService {
     let frontend = invoiceDues.calculatedOnFrontend;
     let ais = invoiceDues.shippingDuesBasedOnAis;
 
+    return this.getTooltipKeyFlags(frontend, ais);
+  }
+
+  public getTooltipKeyFlags(frontend: boolean | undefined, ais: boolean | undefined): string | undefined {
     let key: string;
 
     if (ais && !frontend) return undefined;

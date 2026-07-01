@@ -11,7 +11,7 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 @Constraint(validatedBy = ValidIntervalsValidator.class)
 public @interface ValidIntervals {
-    String message() default "Some intervals are flipped or overlapping.";
+    String message() default "{intervals.invalid}";
 
     // Boilerplate
     Class<?>[] groups() default {};

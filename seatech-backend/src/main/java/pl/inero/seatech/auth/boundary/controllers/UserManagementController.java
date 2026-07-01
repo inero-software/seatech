@@ -45,7 +45,8 @@ public class UserManagementController {
 
     @DeleteMapping("/{bid}")
     @ResponseStatus(HttpStatus.OK)
-    public void deleteUser(@PathVariable("bid") String bid) {
+    public ResponseEntity<Void> deleteUser(@PathVariable("bid") String bid) {
         userDataService.deleteUser(bid);
+        return ResponseEntity.ok().build();
     }
 }

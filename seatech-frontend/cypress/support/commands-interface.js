@@ -29,6 +29,8 @@ Cypress.Commands.add('fillNoaForm', (noaData) => {
     cy.get('#shipType').click().get(`[aria-label="${noaData.shipTypeKey}"]`).click();
     cy.get('#deadweight').type(noaData.deadweight);
     cy.get('#nextPort').type(noaData.nextPort);
+    cy.get('#nextPortCode').type(noaData.nextPortCode);
+    cy.get('#nextPortCountryCode').type(noaData.nextPortCountryCode);
     cy.get('#length').type(noaData.length);
     cy.get('#eta').type(noaData.eta);
     cy.get('#ownerName').type(noaData.ownerName);
@@ -38,6 +40,8 @@ Cypress.Commands.add('fillNoaForm', (noaData) => {
     // Commodities and Details
     cy.get('#purposeOfCall').type(noaData.purposeOfCall);
     cy.get('#lastPort').type(noaData.lastPort);
+    cy.get('#lastPortCode').type(noaData.lastPortCode);
+    cy.get('#lastPortCountryCode').type(noaData.lastPortCountryCode);
 
     for (const commodity of noaData.commodities) {
         cy.get('#cy-commodity-add').click();

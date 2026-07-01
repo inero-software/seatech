@@ -1,0 +1,37 @@
+<div class="all-quays-view" [class.public-view]="public" *transloco="let t; prefix: 'calendar.reservations'">
+  <div class="quays-header">
+    <div class="quay-label-column">
+      <button pButton type="button" class="p-button-outlined" icon="pi pi-chevron-left" (click)="changeDate(-1)"
+              [text]="true"></button>
+    </div>
+    <div *ngFor="let day of daysOfWeek" class="day-column">
+      <div>{{day | localizedDate: 'dd.MM'}}</div>
+      <div>{{ day | localizedDate: 'EEE' }}</div>
+    </div>
+    <div class="quay-label-column">
+      <button pButton type="button" class="p-button-outlined" icon="pi pi-chevron-right" [text]="true"
+              (click)="changeDate(1)"></button>
+    </div>
+  </div>
+
+  <div class="quays-container">
+    <div *ngFor="let quay of allQuays" class="quay-row">
+      <div class="quay-label">{{ quay.name }}</div>
+      <div class="quay-days-wrapper">
+        <div *ngFor="let day of daysOfWeek" class="quay-day-cell"></div>
+        <div class="noa-lane-absolute">
+          <div *ngFor="let noa of getAllQuayNoas(quay); let i = index"
+               class="quay-occupancy-block"
+               [ngStyle]="getQuayOccupancyStyleSpanning(noa, quay, i)"
+               pTooltip="{{ getQuayTooltipText(noa, t) }}"
+               tooltipPosition="top"
+               tooltipStyleClass="custom-tooltip"
+               (click)="onQuayNoaClick(noa)">
+            <span class="block-label">{{ noa?.ship?.name }}</span>
+          </div>
+        </div>
+      </div>
+      <div class="quay-label-end"></div>
+    </div>
+  </div>
+</div>

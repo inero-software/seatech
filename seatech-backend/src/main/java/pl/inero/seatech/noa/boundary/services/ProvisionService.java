@@ -34,7 +34,7 @@ public class ProvisionService {
         return provision.getQuantities().stream()
                 .filter(predicate)
                 .findFirst()
-                .orElseThrow(() -> new CostTypeException(HttpStatus.BAD_REQUEST, "Invalid quantity."));
+                .orElseThrow(() -> new CostTypeException(HttpStatus.BAD_REQUEST, "costtype.invalid.quantity"));
     }
 
     public void updateAmountsOnly(List<Provision> provisions, List<ProvisionDTO> edits, Ship ship) {
@@ -72,7 +72,7 @@ public class ProvisionService {
         List<Unit> neededUnits = provisionMapper.getNeededUnits(entryDTO);
 
         if (!unitsAndCostTypesMatch(neededUnits, neededCostTypes)) {
-            throw new CostTypeException(HttpStatus.BAD_REQUEST, "Cost types and units do not match.");
+            throw new CostTypeException(HttpStatus.BAD_REQUEST, "costtype.units.mismatch");
         }
 
         return entryDTO.getProvisions().stream()

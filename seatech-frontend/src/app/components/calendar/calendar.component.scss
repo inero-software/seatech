@@ -1,6 +1,6 @@
 .container {
   display: flex;
-  height: 65vh;
+  height: 100%;
   gap: 1rem;
 }
 
@@ -12,6 +12,11 @@
 .reservations {
   background-color: rgba(255, 255, 255, 1);
   /* Optional: to make the reservations semi-transparent */
+}
+
+.reservations-fullwidth {
+  width: 100%;
+  background-color: rgba(255, 255, 255, 1);
 }
 
 .quay-cycler {

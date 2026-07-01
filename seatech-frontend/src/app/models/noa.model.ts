@@ -20,13 +20,6 @@ export enum NoaState {
   COMPLETED = "COMPLETED",
 }
 
-export enum CargoOperations {
-  SHORE_CRANE = "SHORE_CRANE",
-  SELF_LOADING_OR_DISCHARGING = "SELF_LOADING_OR_DISCHARGING",
-  CONVEYOR_BELT = "CONVEYOR_BELT",
-  NONE = "NONE",
-}
-
 export function getNoaStateColor(status: NoaState): string {
   switch (status) {
     case NoaState.PRIVATE:
@@ -118,9 +111,12 @@ export const noaRequestPrettyStrings: { [key: string]: string } = {
   bollardTo: "noa.differenceList.bollardTo",
   purpose: "noa.shipDetails.purposeOfCall",
   multipleEntry: "noa.multipleEntry",
+  proposedDockingPosition: "noa.differenceList.proposedDockingPosition",
 };
 
 export type NoaWithChanges = {
   noa: NoaDTO,
   previousVersion: NoaDTO,
+  hasAutomaticChanges: boolean,
+  unusedAisDepartureTimes: string[] // ISO strings
 }

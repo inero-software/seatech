@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotNull;
 import lombok.Builder;
 import lombok.Data;
 import org.hibernate.validator.constraints.Length;
+import pl.inero.seatech.costtype.control.validators.CostCategoryAndUnitsMatch;
 import pl.inero.seatech.costtype.control.validators.ValidIntervals;
 import pl.inero.seatech.costtype.entity.CostCategory;
 import pl.inero.seatech.costtype.entity.IntervalsNoaField;
@@ -15,6 +16,7 @@ import java.util.List;
 
 @Data
 @Builder
+@CostCategoryAndUnitsMatch
 public class CostTypeCreationDTO {
     @NotEmpty
     List<TranslationDTO> translations;
@@ -31,6 +33,7 @@ public class CostTypeCreationDTO {
     @ValidIntervals
     private List<CostTypeIntervalDTO> intervals;
 
+    @NotNull
     private List<UnitDTO> units;
     private List<String> quayBids;
     private CostCategory type;

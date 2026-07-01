@@ -12,7 +12,6 @@ import {
 } from '@angular/core';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { Quay } from '../../../models/quay.model';
-import OpenSeadragon from 'openseadragon';
 import {
   createOSDAnnotator,
   OpenSeadragonAnnotator,
@@ -20,6 +19,8 @@ import {
 } from '@annotorious/openseadragon';
 import { StaticResourceService } from '../../../services/static-resource.service';
 import { finalize, Subject, takeUntil } from 'rxjs';
+
+declare var OpenSeadragon: any;
 
 @Component({
   selector: 'app-map',

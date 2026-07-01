@@ -90,7 +90,7 @@
                 <td>
                     @if (condition.valueToCheck == 'SHIP_TYPE') {
                         <p-dropdown 
-                            [options]="ALL_SHIP_TYPES"
+                            [options]="allShipTypes"
                             [(ngModel)]="condition.strValueToCompare"
                             (ngModelChange)="emitChange()"
                             [ngModelOptions]="{standalone: true}"

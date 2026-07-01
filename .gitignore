@@ -42,6 +42,8 @@ $RECYCLE.BIN/
 *.gz
 *.iso
 *.jar
+!/seatech-backend/local-maven-repo/**/*.jar
+!/keycloak/providers/*.jar
 *.rar
 *.tar
 *.zip

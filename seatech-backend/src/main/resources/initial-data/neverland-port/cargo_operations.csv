@@ -1,0 +1,5 @@
+# value                         ; order
+  SHORE_CRANE                   ; 0
+  SELF_LOADING_OR_DISCHARGING   ; 1
+  CONVEYOR_BELT                 ; 2
+  NONE                          ; 3

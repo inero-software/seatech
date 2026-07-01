@@ -17,7 +17,6 @@
 	<properties>
 		<java.version>21</java.version>
 		<commons-version>3.0.0</commons-version>
-		<commons-audit.version>1.0.0-SNAPSHOT</commons-audit.version>
 		<flyway.version>10.20.1</flyway.version>
 		<hibernate.version>6.6.5.Final</hibernate.version>
 		<postgresql.version>42.7.4</postgresql.version>
@@ -29,18 +28,27 @@
 		<apache-pdfbox.version>3.0.4</apache-pdfbox.version>
 		<microsoft-graph.version>5.80.0</microsoft-graph.version>
 		<azure-identity.version>1.15.4</azure-identity.version>
+		<aws.java.sdk.version>2.38.5</aws.java.sdk.version>
 	</properties>
 
 	<repositories>
 		<repository>
-			<id>devel-inero-com-pl-maven</id>
-			<url>https://devel.inero.com.pl/api/v4/packages/maven</url>
-			<snapshots>
-				<updatePolicy>always</updatePolicy>
-			</snapshots>
+			<id>local-commons</id>
+			<url>file://${project.basedir}/local-maven-repo</url>
 		</repository>
 	</repositories>
 
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>software.amazon.awssdk</groupId>
+                <artifactId>bom</artifactId>
+                <version>${aws.java.sdk.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
 
 	<dependencies>
 		<dependency>
@@ -128,6 +136,10 @@
 			<artifactId>keycloak-core</artifactId>
 			<version>${keycloak.version}</version>
 		</dependency>
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>s3</artifactId>
+        </dependency>
 
 		<!-- Microsoft -->
 
@@ -169,9 +181,8 @@
 			<version>${commons-version}</version>
 		</dependency>
 		<dependency>
-			<groupId>commons</groupId>
-			<artifactId>commons-audit</artifactId>
-			<version>${commons-audit.version}</version>
+			<groupId>org.seleniumhq.selenium</groupId>
+			<artifactId>selenium-java</artifactId>
 		</dependency>
 
 

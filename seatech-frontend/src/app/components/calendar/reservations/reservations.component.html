@@ -1,14 +1,14 @@
 <div class="reservations-container" *transloco="let t; prefix: 'calendar.reservations'">
-  <p-toast></p-toast>
+
 
   <div class="calendar-component">
     <div class="calendar-header">
       <div *ngIf="noa" class="imo-header">{{ t('imo') + " " + noa.ship.imo }}</div>
-      <p-calendar #calendar [(ngModel)]="currentDate" view="month" dateFormat="MM yy"
-                  (onSelect)="generateDaysOfWeek(); fetchBollardOccupancy(); "/>
+      <p-calendar *ngIf="selectedQuay || noa" #calendar [(ngModel)]="currentDate" view="month" dateFormat="MM yy"
+                  (onSelect)="generateDaysOfWeek(); selectedQuay ? fetchBollardOccupancy() : null; "/>
     </div>
 
-    <p-table [value]="bollardOccupancy" [rows]="7">
+    <p-table *ngIf="selectedQuay" [value]="bollardOccupancy" [rows]="7">
       <ng-template pTemplate="header">
         <tr>
           <th>
@@ -29,7 +29,7 @@
         <tr #row *ngIf="rowData.bollard != undefined">
           <td>{{ t('bollardPrefix') + rowData.bollard }}</td>
           <td *ngFor="let day of daysOfWeek" class="occupancy-cell"
-              [ngStyle]="{'background-color': blockedBollards && blockedBollards.includes(rowData.bollard) ? 'lightgray' : ''}"
+              [ngStyle]="{'background-color': isCellBlocked(rowData.bollard, day) ? 'lightgray' : ''}"
               (mouseover)="onMouseOver(rowData.bollard, day)"
               (mouseleave)="onMouseLeave()"
               (click)="onCellClick(rowData.bollard, day)">
@@ -41,10 +41,10 @@
                    tooltipPosition="right"
                    tooltipStyleClass="custom-tooltip"
                    (contextmenu)="onContextMenu($event, rowData.bollard, day)">
-                <span class="block-label">{{ occ.noa?.ship?.name }}</span>
+                <span class="block-label">{{ occ.noa.ship.name }}</span>
               </div>
               <div
-                *ngIf="occ.entry && isFirstCell(rowData.bollard, day, occ.entry) && occ.entry?.bid === this.selectedEntry()?.bid"
+                *ngIf="occ.noa && occ.entry && isFirstCell(rowData.bollard, day, occ.entry) && occ.entry.bid === this.selectedEntry()?.bid"
                 class="occupancy-block"
                 [ngStyle]="getOccupancyStyle(occ.entry, day)"
                 cdkDrag
@@ -57,11 +57,11 @@
                 tooltipPosition="right"
                 tooltipStyleClass="custom-tooltip"
               >
-                <span class="block-label">{{ occ.noa?.ship?.name }}</span>
+                <span class="block-label">{{ occ.noa.ship.name }}</span>
                 <div *ngIf="!readonly" class="resize-handle top" cdkDrag (cdkDragMoved)="onResizeMoved($event)"
                      (cdkDragEnded)="onResizeEnded(rowData.bollard, day, 'top')"></div>
                 <div *ngIf="!readonly" class="resize-handle bottom" cdkDrag (cdkDragMoved)="onResizeMoved($event)"
-                     (cdkDragEnded)="onResizeEnded(occ.entry?.bollardTo!, day, 'bottom')">
+                     (cdkDragEnded)="onResizeEnded(occ.entry.bollardTo!, day, 'bottom')">
                 </div>
               </div>
             </ng-container>
@@ -72,7 +72,17 @@
         </tr>
       </ng-template>
     </p-table>
-    <div *ngIf="selectedNoa" class="noa-details-container">
+
+    <app-quay-reservations *ngIf="!selectedQuay && !noa && allQuays.length > 0"
+      [allQuays]="allQuays"
+      [currentDate]="currentDate"
+      [daysOfWeek]="daysOfWeek"
+      [public]="public"
+      (noaSelected)="onPublicCalendarNoaSelected($event)"
+      (dateChanged)="onPublicCalendarDateChanged($event)">
+    </app-quay-reservations>
+
+    <div *ngIf="selectedNoa && selectedQuay" class="noa-details-container">
       <app-noa-details
         *ngIf="selectedNoa"
         [noa]="selectedNoa!.noa!"

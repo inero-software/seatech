@@ -3,7 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { KeycloakService } from 'keycloak-angular';
 import { setUserLocale, getUserLocaleFromToken, mapTokenToKeycloakUser } from '../utils/keycloak-utils';
 import { KeycloakProfile } from 'keycloak-js';
-import { Observable } from 'rxjs';
+import { Observable, of } from 'rxjs';
 
 @Injectable({
   providedIn: 'root'
@@ -20,8 +20,11 @@ export class AccountService {
   setUserLocale(locale: string): Observable<any> {
     const token = this.keycloakService.getKeycloakInstance().tokenParsed;
     const user = mapTokenToKeycloakUser(token);
-    setUserLocale(user!, locale);
-    return this.updateUserProfile(user!);
+    if (!user) {
+      return of(null);
+    }
+    setUserLocale(user, locale);
+    return this.updateUserProfile(user);
   }
 
   updateUserProfile(user: KeycloakProfile): Observable<any> {

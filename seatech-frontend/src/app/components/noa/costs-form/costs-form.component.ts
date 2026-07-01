@@ -17,8 +17,6 @@ import { DropdownModule } from 'primeng/dropdown';
 import { TranslocoDirective, TranslocoPipe } from '@jsverse/transloco';
 import { Store } from '@ngrx/store';
 import { selectCargoOperations } from '../../../store/enums/enum.reducer';
-import { CargoOperations } from '../../../models/noa.model';
-import { CostTypeTag } from '../../../models/cost-type.model';
 
 @Component({
   selector: 'app-services-form',
@@ -41,10 +39,9 @@ export class CostsFormComponent implements OnInit, OnDestroy {
   availableServices = input.required<Provision[]>();
   selectedServices = input.required<Provision[]>();
   selectedServicesChange = output<Provision[]>();
-  automaticallyManagedServiceTags = input.required<CostTypeTag[]>();
   awaitingSub: Subscription;
 
-  cargoOperationsOptions: CargoOperations[] = [];
+  cargoOperationsOptions: string[] = [];
 
   constructor() {
     this.awaitingSub = toObservable(this.awaiting).subscribe((value) => {
@@ -53,7 +50,7 @@ export class CostsFormComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit() {
-    this.store.select(selectCargoOperations).subscribe((cargoOperations) => this.cargoOperationsOptions = cargoOperations);
+    this.store.select(selectCargoOperations).subscribe((options) => this.cargoOperationsOptions = options);
   }
 
   ngOnDestroy() {

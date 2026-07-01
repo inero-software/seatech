@@ -12,7 +12,7 @@ import {
   mapCostTypeToProvisionWithQuantities,
   Provision,
 } from '../../models/provision.model';
-import {CostCategory, CostTypeDTO} from '../../models/cost-type.model';
+import {CostCategory, CostTypeDTO, UnitDTO} from '../../models/cost-type.model';
 import { CostTypeApiService } from '../../services/cost-type-api.service';
 import { firstValueFrom, Subscription } from 'rxjs';
 import { ConfirmationService, MessageService } from 'primeng/api';
@@ -25,8 +25,9 @@ import {
 } from '@jsverse/transloco';
 import { getTimezoneOffset } from '../../utils/date-utils';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
-import {NoaInvoiceDialogComponent} from '../noa/noa-invoice-dialog/noa-invoice-dialog.component';
+import {InvoiceDialogEntryComponent} from '../noa/invoice-dialogs/invoice-dialog-entry/invoice-dialog-entry.component';
 import { ALL_PURPOSE_OPTIONS } from '../noa/models/purpose-of-call';
+import { InvoiceDialogNoaComponent } from "../noa/invoice-dialogs/invoice-dialog-noa/invoice-dialog-noa.component";
 
 @Component({
   selector: 'app-noa-details',
@@ -48,9 +49,10 @@ import { ALL_PURPOSE_OPTIONS } from '../noa/models/purpose-of-call';
     TranslocoDirective,
     TranslocoPipe,
     ProgressSpinnerModule,
-    NoaInvoiceDialogComponent
-  ],
-  providers: [ConfirmationService, MessageService],
+    InvoiceDialogEntryComponent,
+    InvoiceDialogNoaComponent
+],
+  providers: [ConfirmationService],
   templateUrl: './noa-details.component.html',
   styleUrl: './noa-details.component.scss',
 })
@@ -146,5 +148,9 @@ export class NoaDetailsComponent implements OnDestroy {
       this.costTypes = await firstValueFrom(this.costTypeApiService.getCostTypes(undefined, true, this.noa()?.bid));
     }
     this.displayInvoiceDialog = true;
+  }
+
+  getUnitName(units: UnitDTO[], index: number): string {
+    return units[index]?.name ?? '';
   }
 }

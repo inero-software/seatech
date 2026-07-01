@@ -1,0 +1,76 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow-y: hidden;
+
+  .container-content {
+    height: 100%;
+    display: flex;
+    flex-direction: row;
+    position: relative;
+
+    .spinner {
+      position: absolute;
+      left: 35%;
+      top: 35%;
+      z-index: 999;
+    }
+
+    .position-changed-message {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      background-color: rgba(239, 68, 68, 0.95);
+      color: white;
+      padding: 8px 16px;
+      border-radius: 4px;
+      font-weight: 500;
+      font-size: 14px;
+      z-index: 1000;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+      pointer-events: none;
+    }
+  }
+
+  .preview {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+}
+
+:host ::ng-deep .rotation-arrow {
+  position: absolute;
+  top: -20px;
+  right: -20px;
+  font-size: 14px;
+  color: rgba(59, 130, 246, 0.9);
+  font-weight: bold;
+  pointer-events: none;
+  line-height: 1;
+  user-select: none;
+  z-index: 10;
+  text-shadow: 0 0 3px white, 0 0 5px white;
+  transition: color 0.2s ease;
+}
+
+:host ::ng-deep .selection-box {
+  background: rgba(250, 20, 57) !important;
+}
+
+:host ::ng-deep .selection-label {
+  position: absolute;
+  right: 100%;
+  top: 50%;
+  transform: translateY(-50%);
+  margin-right: 8px;
+  white-space: nowrap;
+  color: black;
+  writing-mode: sideways-lr;
+  text-orientation: mixed;
+  font-weight: bold;
+}

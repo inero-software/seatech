@@ -14,6 +14,7 @@ import { ImoListItem } from '../../../models/imolist-model';
 import { DividerModule } from 'primeng/divider';
 import { TooltipModule } from 'primeng/tooltip';
 import { InputTextareaModule } from 'primeng/inputtextarea';
+import { getErrorMessage } from '../../../utils/validation-utils';
 
 @Component({
   selector: 'app-imo-list',
@@ -61,7 +62,7 @@ export class ImoListComponent implements OnInit {
         this.listImos();
         this.messageService.add({ severity: 'success', summary: this.translate(`${this.prefix}.deleteSuccess`) });
       },
-      error: () => this.messageService.add({ severity: 'error', summary: this.translate('error'), detail: this.translate(`${this.prefix}.deleteError`) })
+      error: (e: any) => this.messageService.add({ severity: 'error', summary: this.translate(`${this.prefix}.deleteError`), detail: getErrorMessage(e) })
     });
   }
 
@@ -77,7 +78,7 @@ export class ImoListComponent implements OnInit {
         this.listImos();
         this.messageService.add({ severity: 'success', summary: this.translate(`${this.prefix}.addSuccess`) });
       },
-      error: () => this.messageService.add({ severity: 'error', summary: this.translate('error'), detail: this.translate(`${this.prefix}.addError`) })
+      error: (e: any) => this.messageService.add({ severity: 'error', summary: this.translate(`${this.prefix}.addError`), detail: getErrorMessage(e) })
     });
   }
 
@@ -97,10 +98,10 @@ export class ImoListComponent implements OnInit {
       tap((imos: ImoListItem[]) => this.imos.set(imos)),
       finalize(() => this.loading.set(false))
     ).subscribe({
-      error: () => this.messageService.add({
+      error: (e: any) => this.messageService.add({
         severity: 'error',
-        summary: this.translate('error'),
-        detail: this.translate(`${this.prefix}.loadError`)
+        summary: this.translate(`${this.prefix}.loadError`),
+        detail: getErrorMessage(e)
       })
     });
   }

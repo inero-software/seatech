@@ -25,6 +25,14 @@ import {MenuItem} from 'primeng/api';
 import {Router} from '@angular/router';
 import {AuthService} from '../../../services/auth.service';
 import {LocalizedDatePipe} from '../../../pipes/LocalizedDatePipe';
+import { QuayReservationsComponent } from "./quay-reservations/quay-reservations.component";
+import { getArrival, getDeparture } from "../../../utils/entry-utils";
+
+export const DISPLAY_NONE_ENTRY_STYLE =  {
+  left: '0%',
+  width: '0%',
+  display: 'none'
+};
 
 
 @Component({
@@ -38,24 +46,26 @@ import {LocalizedDatePipe} from '../../../pipes/LocalizedDatePipe';
     FormsModule,
     CalendarModule,
     CdkDrag,
-    DatePipe,
     NoaDetailsComponent,
     ToastModule,
     TooltipModule,
     TranslocoDirective,
     ContextMenuModule,
     LocalizedDatePipe,
+    QuayReservationsComponent,
   ],
   templateUrl: './reservations.component.html',
   styleUrls: ['./reservations.component.scss']
 })
 export class ReservationsComponent implements OnChanges, OnInit {
   @Input() selectedQuay: Quay | undefined = undefined;
+  @Input() allQuays: Quay[] = [];
   @Input() noa: NoaDTO | undefined = undefined;
   @Input() blockedBollards: number[] | undefined = [];
   @Input() showDetails: boolean = true;
   @Input() readonly: boolean = false;
   @Input() calendarData!: FormGroup | undefined;
+  @Input() public: boolean = false;
   selectedEntry = input<EntryDTO>();
 
 
@@ -97,15 +107,17 @@ export class ReservationsComponent implements OnChanges, OnInit {
         this.selectedNoa = null;
       }
     } else if (changes['selectedEntry'] && this.selectedEntry()) {
-      this.currentDate = this.getArrival(this.selectedEntry())!.getTime() !== 0 ? this.getArrival(this.selectedEntry()!): this.currentDate;
+      this.currentDate = getArrival(this.selectedEntry())!.getTime() !== 0 ? getArrival(this.selectedEntry()!): this.currentDate;
       this.generateDaysOfWeek();
       this.fetchBollardOccupancy();
+    } else if (changes['allQuays'] && this.allQuays.length > 0) {
+      this.generateDaysOfWeek();
     }
   }
 
   generateDaysOfWeek() {
     if (this.currentDate == null && this.noa != undefined) {
-      this.currentDate =  this.getArrival(this.selectedEntry())!;
+      this.currentDate =  getArrival(this.selectedEntry())!;
       this.selectedNoa = {noa: this.noa, entry: this.selectedEntry()!};
     } else if (this.currentDate == null) {
       this.currentDate = new Date();
@@ -153,8 +165,8 @@ export class ReservationsComponent implements OnChanges, OnInit {
       for (const entry of noa.entries) {
         if (entry.bollardFrom == null || entry.bollardTo == null || entry.quayBid == null || entry.quayBid !== this.selectedQuay.bid) continue;
 
-        const eta = this.getArrival(entry);
-        const etd = this.getDeparture(entry);
+        const eta = getArrival(entry);
+        const etd = getDeparture(entry);
         if (!eta || !etd) continue;
 
         for (let bollard = entry.bollardFrom; bollard <= entry.bollardTo; bollard++) {
@@ -215,14 +227,11 @@ export class ReservationsComponent implements OnChanges, OnInit {
    */
   getOccupancyStyle(entry: EntryDTO | null, day: any): { [key: string]: string } {
     if (entry==null) {
-      return {
-        left: '0%',
-        width: '0%',
-      };
+      return DISPLAY_NONE_ENTRY_STYLE;
     }
 
-    const etaTime = this.getArrival(entry)!.getTime();
-    const etdTime = this.getDeparture(entry)!.getTime();
+    const etaTime = getArrival(entry)!.getTime();
+    const etdTime = getDeparture(entry)!.getTime();
     const startOfDay = new Date(day);
     startOfDay.setHours(0, 0, 0, 0);
     const endOfDay = new Date(day);
@@ -295,7 +304,9 @@ export class ReservationsComponent implements OnChanges, OnInit {
   changeDate(numberOfDays: number) {
     this.currentDate!.setDate(this.currentDate!.getDate() + numberOfDays);
     this.generateDaysOfWeek();
-    this.fetchBollardOccupancy();
+    if (this.selectedQuay) {
+      this.fetchBollardOccupancy();
+    }
     this.calendar?.updateInputfield();
   }
 
@@ -315,13 +326,21 @@ export class ReservationsComponent implements OnChanges, OnInit {
   isDateMatch(day: Date): boolean {
     if (!this.selectedEntry()) return false;
 
-    const etaDate = this.getArrival(this.selectedEntry())!;
-    const etdDate = this.getDeparture(this.selectedEntry())!;
+    const etaDate = getArrival(this.selectedEntry())!;
+    const etdDate = getDeparture(this.selectedEntry())!;
     const dayDate = new Date(day);
     etaDate.setHours(0, 0, 0, 0);
     etdDate.setHours(23, 59, 59, 999);
     dayDate.setHours(0, 0, 0, 0);
     return dayDate <= etdDate && dayDate >= etaDate;
+  }
+
+  isCellBlocked(bollard: number, day: Date): boolean {
+    if (!this.blockedBollards || !this.selectedEntry()) return false;
+
+    if (!this.blockedBollards.includes(bollard)) return false;
+
+    return this.isDateMatch(day);
   }
 
   onMouseOver(bollard: number, day: Date) {
@@ -374,12 +393,9 @@ export class ReservationsComponent implements OnChanges, OnInit {
   getHoverStyle(bollard: number, day: Date): { [key: string]: string } {
     let bollardOccupied = this.blockedBollards ? this.blockedBollards.includes(bollard) : false;
     if (!bollardOccupied && !this.noaPut) {
-      return this.getOccupancyStyleForHover(this.getArrival(this.selectedEntry())!, this.getDeparture(this.selectedEntry())!, day, bollard);
+      return this.getOccupancyStyleForHover(getArrival(this.selectedEntry())!, getDeparture(this.selectedEntry())!, day, bollard);
     }
-    return {
-      left: `0`,
-      width: `0`
-    };
+    return DISPLAY_NONE_ENTRY_STYLE;
   }
 
   lastPointerPosition: { x: number, y: number } | null = null;
@@ -558,7 +574,7 @@ export class ReservationsComponent implements OnChanges, OnInit {
     if (entry && entry.bid === this.selectedEntry()?.bid ) {
       this.noaPut = false;
       const bollardData = this.bollardOccupancy.find(b => b.bollard===entry.bollardFrom);
-      bollardData.occupancy[new Date(this.getArrival(entry)!.setHours(23, 59, 59, 999)).toISOString()].entry = null;
+      bollardData.occupancy[new Date(getArrival(entry)!.setHours(23, 59, 59, 999)).toISOString()].entry = null;
 
       entry.bollardFrom = null;
       entry.bollardTo = null;
@@ -589,26 +605,25 @@ export class ReservationsComponent implements OnChanges, OnInit {
     });
   }
 
-  getArrival(entry: EntryDTO | null | undefined):  Date | undefined {
-    if (entry === null || entry === undefined)
-      return undefined;
-    return new Date(entry.aisArrival ?? entry.eta ?? undefined);
-  }
-
-  getDeparture(entry: EntryDTO | null | undefined): Date | undefined {
-    if (entry === null || entry === undefined)
-      return undefined;
-    return new Date(entry.aisDeparture ?? entry.etd ?? undefined);
-  }
-
   getTooltipText(occ: { noa: NoaDTO | null, entry: EntryDTO | null }, t: any): string {
     if (!occ.entry) return '';
-    const eta = this.getArrival(occ.entry);
-    const etd = this.getDeparture(occ.entry);
+    const eta = getArrival(occ.entry);
+    const etd = getDeparture(occ.entry);
     const name = occ.noa?.ship?.name ? `${t('vesselName')}: ${occ.noa.ship.name}` : '';
     const imo = occ.noa?.ship?.imo ? `${t('imo')}: ${occ.noa.ship.imo}` : '';
+    const length = occ.noa?.ship?.length ? `${t('length')}: ${occ.noa.ship.length} m` : '';
     return `${t('eta')}: ${eta ? this.datePipe.transform(eta, 'dd/MM/yyyy HH:mm') : ''}\n` +
         `${t('etd')}: ${etd ? this.datePipe.transform(etd, 'dd/MM/yyyy HH:mm') : ''}\n` +
-        `${name}\n${imo}`;
+        `${name}\n${imo}\n${length}`;
+  }
+
+  onPublicCalendarNoaSelected(event: { noa: NoaDTO | null | undefined, entry: EntryDTO | null | undefined }) {
+    this.selectedNoa = event;
+  }
+
+  onPublicCalendarDateChanged(date: Date) {
+    this.currentDate = date;
+    this.generateDaysOfWeek();
+    this.calendar?.updateInputfield();
   }
 }

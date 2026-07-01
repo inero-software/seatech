@@ -53,6 +53,7 @@ public class PriceCalculationService {
         }
 
         return provisions.stream()
+                .filter(p -> p.getCostType() != null && p.getCostType().getCurrency() != null)
                 .filter(p -> predicate.test(p.getCostType().getCategory()))
                 .collect(Collectors.groupingBy(
                         p -> p.getCostType().getCurrency(),
@@ -69,6 +70,7 @@ public class PriceCalculationService {
         }
 
         return prices.stream()
+                .filter(p -> p.getCurrency() != null)
                 .collect(Collectors.groupingBy(
                         ProvisionPriceDTO::getCurrency,
                         Collectors.mapping(
@@ -102,5 +104,16 @@ public class PriceCalculationService {
             );
         }
         return result;
+    }
+
+    public Map<String, BigDecimal> addFormattedTotals(Map<String, String> formatted, Map<String, BigDecimal> unformatted) {
+        return addTotalsByCurrency(
+                formatted != null ? formatted.entrySet().stream()
+                        .collect(Collectors.toMap(
+                                Map.Entry::getKey,
+                                e -> new BigDecimal(e.getValue())
+                        )) : Map.of(),
+                unformatted
+        );
     }
 }

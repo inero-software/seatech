@@ -7,7 +7,8 @@ import {
 import { APP_INITIALIZER, importProvidersFrom, Provider } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
-import { provideRouter, withRouterConfig } from '@angular/router';
+import { ActivatedRouteSnapshot, BaseRouteReuseStrategy, provideRouter, RouteReuseStrategy, withRouterConfig } from '@angular/router';
+import Clarity from '@microsoft/clarity';
 import { provideEffects } from '@ngrx/effects';
 import { provideStore } from '@ngrx/store';
 import { TranslateLoader, TranslateModule } from '@ngx-translate/core';
@@ -17,14 +18,27 @@ import { MessageService } from 'primeng/api';
 import { AppComponent } from './app/app.component';
 import { routes } from './app/app.routes';
 import { PendingChangesGuard } from './app/guards/pending-changes.guard';
+import { AuthInterceptor } from './app/interceptors/auth.interceptor';
+import { LangInterceptor } from './app/interceptors/lang.interceptor';
+import { RetryInterceptor } from './app/interceptors/retry.interceptor';
 import { LocalizedDatePipe } from './app/pipes/LocalizedDatePipe';
 import { appReducer } from './app/store/app.reducer';
 import { EnumEffects } from './app/store/enums/enum.effects';
-import { InfoEffects } from './app/store/info/info.effects';
+import { ServerConfigEffects } from './app/store/serverConfig/serverConfig.effects';
 import { QuaysEffects } from './app/store/quays/quays.effects';
 import { TranslocoRootModule } from './app/transloco-root.module';
 import { registerCommonAngularLocales } from './app/utils/locale-utils';
 import { environment } from './environments/environment';
+
+if (environment.production) {
+  Clarity.init(environment.clarityProjectId);
+}
+
+class AppRouteReuseStrategy extends BaseRouteReuseStrategy {
+  override shouldReuseRoute(future: ActivatedRouteSnapshot, curr: ActivatedRouteSnapshot): boolean {
+    return future.data["refreshComponent"] ? false : future.routeConfig === curr.routeConfig;
+  }
+}
 
 function initializeKeycloak(keycloak: KeycloakService) {
   return () =>
@@ -49,6 +63,27 @@ const KeycloakBearerInterceptorProvider: Provider = {
   multi: true,
 };
 
+// Provider for Language Interceptor
+const LangInterceptorProvider: Provider = {
+  provide: HTTP_INTERCEPTORS,
+  useClass: LangInterceptor,
+  multi: true,
+};
+
+// Provider for Retry Interceptor
+const RetryInterceptorProvider: Provider = {
+  provide: HTTP_INTERCEPTORS,
+  useClass: RetryInterceptor,
+  multi: true,
+};
+
+// Provider for Auth Interceptor
+const AuthInterceptorProvider: Provider = {
+  provide: HTTP_INTERCEPTORS,
+  useClass: AuthInterceptor,
+  multi: true,
+};
+
 // Provider for Keycloak Initialization
 const KeycloakInitializerProvider: Provider = {
   provide: APP_INITIALIZER,
@@ -68,8 +103,12 @@ bootstrapApplication(AppComponent, {
     provideHttpClient(withInterceptorsFromDi()),
     KeycloakInitializerProvider,
     KeycloakBearerInterceptorProvider,
+    AuthInterceptorProvider,
+    RetryInterceptorProvider,
+    LangInterceptorProvider,
     KeycloakService,
     provideRouter(routes, withRouterConfig({ onSameUrlNavigation: 'reload' })),
+    { provide: RouteReuseStrategy, useClass: AppRouteReuseStrategy },
     provideAnimationsAsync(),
     MessageService,
     PendingChangesGuard,
@@ -85,6 +124,6 @@ bootstrapApplication(AppComponent, {
     ]),
     LocalizedDatePipe,
     provideStore(appReducer),
-    provideEffects([InfoEffects, EnumEffects, QuaysEffects]),
+    provideEffects([ServerConfigEffects, EnumEffects, QuaysEffects]),
   ],
 }).catch((err) => console.error(err));

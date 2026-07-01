@@ -12,6 +12,14 @@ public class NoaNotificationMessageUtil {
         }
     }
 
+    public static String prepareNotificationMessage(String imo, String... notificationMessage) {
+        if (imo != null) {
+            return String.join(" ", "IMO", imo, String.join(" ", notificationMessage));
+        } else {
+            return String.join(" ", notificationMessage);
+        }
+    }
+
     @NotNull
     private static String addVesselNameAndImoToMessage(String message, Noa noa) {
         String vesselName = (noa.getShip() != null && noa.getShip().getName() != null) ? noa.getShip().getName() + ", " : "";

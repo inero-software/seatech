@@ -12,10 +12,16 @@ import { EntryDTO } from '../models/form-models';
   styleUrl: './noa-difference-list.component.scss'
 })
 export class NoaDifferenceListComponent {
-
-  formattedDifferences = input.required<{ [bid: string]: { [key: string]: { original: any; edited: any } } }>();
+  hasSystemChanges = input.required<boolean>();
+  formattedDifferences = input.required<{ [bid: string]: { [key: string]: { original: any; edited: any; headerOnly?: boolean } } }>();
   noaRequestPrettyStrings = noaRequestPrettyStrings
   comment = input.required<string | undefined>();
   protected readonly Array = Array;
   selectedEntry = input<EntryDTO>();
+
+  protected readonly changedBySystemFields = ['aisArrival', 'aisDeparture'];
+
+  isAutomaticChangeField(fieldKey: string): boolean {
+    return this.changedBySystemFields.includes(fieldKey);
+  }
 }

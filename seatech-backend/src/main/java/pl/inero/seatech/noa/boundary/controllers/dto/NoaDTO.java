@@ -7,7 +7,8 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.*;
-import pl.inero.seatech.noa.entity.NoaState;
+import pl.inero.seatech.pricecalc.dto.AggregateInvoiceDues;
+import pl.inero.seatech.uploads.boundary.controllers.dto.DocumentDTO;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -34,7 +35,7 @@ public class NoaDTO {
      * Entries
      */
     @Builder.Default
-    @NotNull
+    @NotNull(message  = "{noa.entries.notnull}")
     @Size(min = 1)
     @Valid
     private List<EntryDTO> entries = new ArrayList<>();
@@ -42,15 +43,17 @@ public class NoaDTO {
     /**
      * Ship details
      */
-    @NotNull
+    @NotNull(message  = "{noa.ship.notnull}")
     @Valid
     private ShipDTO ship;
-
-    private String monthlyCallDue;
 
     private boolean multipleEntry;
 
     private String companyName;
+
+    private AggregateInvoiceDues aggregateInvoiceDues;
+
+    private List<DocumentDTO> files;
 
     public EntryDTO getFirstEntry() {
         if (entries != null && !entries.isEmpty()) {

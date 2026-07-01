@@ -10,29 +10,31 @@
     <ul>
       <li *ngFor="let fieldDiff of formattedDifferences()['_noa'] | keyvalue">
         <b>{{ t(noaRequestPrettyStrings[fieldDiff.key] || fieldDiff.key) }}</b>
-        <ng-container
-                *ngIf="Array.isArray(fieldDiff.value.original) || Array.isArray(fieldDiff.value.edited); else singleNoaDiff">
-          <div *ngFor="let orig of fieldDiff.value.original; let i = index">
-            <div *ngIf="(orig || '').trim() !== (fieldDiff.value.edited[i]?.toString() || '').trim()">
-              {{ (orig || '').trim() !== '' ? orig + ' → ' : "+" }}
-              {{ (fieldDiff.value.edited[i]?.toString() || '').trim() !== '' ? fieldDiff.value.edited[i] : t('noa.differenceList.removed') }}
+        <ng-container *ngIf="!$any(fieldDiff.value).headerOnly">
+          <ng-container
+                  *ngIf="Array.isArray(fieldDiff.value.original) || Array.isArray(fieldDiff.value.edited); else singleNoaDiff">
+            <div *ngFor="let orig of fieldDiff.value.original; let i = index">
+              <div *ngIf="(orig || '').trim() !== (fieldDiff.value.edited[i]?.toString() || '').trim()">
+                {{ (orig || '').trim() !== '' ? orig + ' → ' : "+" }}
+                {{ (fieldDiff.value.edited[i]?.toString() || '').trim() !== '' ? fieldDiff.value.edited[i] : t('noa.differenceList.removed') }}
+              </div>
             </div>
-          </div>
+          </ng-container>
+          <ng-template #singleNoaDiff>
+            <div class="diff-line">
+              {{
+                    (fieldDiff.value.original?.toString() || '').trim() !== ''
+                        ? fieldDiff.value.original + ' → '
+                        : t('noa.differenceList.setTo') + ':'
+              }}
+              {{
+                    (fieldDiff.value.edited?.toString() || '').trim() !== ''
+                        ? fieldDiff.value.edited
+                        : t('noa.differenceList.removed')
+              }}
+            </div>
+          </ng-template>
         </ng-container>
-        <ng-template #singleNoaDiff>
-          <div class="diff-line">
-            {{
-                  (fieldDiff.value.original?.toString() || '').trim() !== ''
-                      ? fieldDiff.value.original + ' → '
-                      : t('noa.differenceList.setTo') + ':'
-            }}
-            {{
-                  (fieldDiff.value.edited?.toString() || '').trim() !== ''
-                      ? fieldDiff.value.edited
-                      : t('noa.differenceList.removed')
-            }}
-          </div>
-        </ng-template>
       </li>
     </ul>
   </div>
@@ -44,29 +46,31 @@
           <h3> {{ berthDiff.key }}</h3>
           <li *ngFor="let fieldDiff of berthDiff.value | keyvalue">
             <b>{{ t(noaRequestPrettyStrings[fieldDiff.key] || fieldDiff.key) }}</b>
-            <ng-container
-                    *ngIf="Array.isArray(fieldDiff.value.original) || Array.isArray(fieldDiff.value.edited); else singleDiff">
-              <div *ngFor="let orig of fieldDiff.value.original; let i = index">
-                <div *ngIf="(orig?.toString() || '').trim() !== (fieldDiff.value.edited[i]?.toString() || '').trim()">
-                  {{ (orig?.toString() || '').trim() !== '' ? orig?.toString() + ' → ' : "+" }}
-                  {{ (fieldDiff.value.edited[i]?.toString() || '').trim() !== '' ? fieldDiff.value.edited[i]?.toString() : t('noa.differenceList.removed') }}
+            <ng-container *ngIf="!$any(fieldDiff.value).headerOnly">
+              <ng-container
+                      *ngIf="Array.isArray(fieldDiff.value.original) || Array.isArray(fieldDiff.value.edited); else singleDiff">
+                <div *ngFor="let orig of fieldDiff.value.original; let i = index">
+                  <div *ngIf="(orig?.toString() || '').trim() !== (fieldDiff.value.edited[i]?.toString() || '').trim()">
+                    {{ (orig?.toString() || '').trim() !== '' ? orig?.toString() + ' → ' : "+" }}
+                    {{ (fieldDiff.value.edited[i]?.toString() || '').trim() !== '' ? fieldDiff.value.edited[i]?.toString() : t('noa.differenceList.removed') }}
+                  </div>
                 </div>
-              </div>
+              </ng-container>
+              <ng-template #singleDiff>
+                <div class="diff-line">
+                  {{
+                        (fieldDiff.value.original?.toString() || '').trim() !== ''
+                            ? fieldDiff.value.original + ' → '
+                            : t((hasSystemChanges() && isAutomaticChangeField(fieldDiff.key)) ? 'noa.differenceList.setToBySystem' : 'noa.differenceList.setTo') + ':'
+                  }}
+                  {{
+                        (fieldDiff.value.edited?.toString() || '').trim() !== ''
+                            ? fieldDiff.value.edited
+                            : t((hasSystemChanges() && isAutomaticChangeField(fieldDiff.key)) ? 'noa.differenceList.removedBySystem' : 'noa.differenceList.removed')
+                  }}
+                </div>
+              </ng-template>
             </ng-container>
-            <ng-template #singleDiff>
-              <div class="diff-line">
-                {{
-                      (fieldDiff.value.original?.toString()  || '').trim() !== ''
-                          ? fieldDiff.value.original + ' → '
-                          : t('noa.differenceList.setTo') + ':'
-                }}
-                {{
-                      (fieldDiff.value.edited?.toString() || '').trim() !== ''
-                          ? fieldDiff.value.edited
-                          : t('noa.differenceList.removed')
-                }}
-              </div>
-            </ng-template>
           </li>
         </ng-container>
       </ng-container>

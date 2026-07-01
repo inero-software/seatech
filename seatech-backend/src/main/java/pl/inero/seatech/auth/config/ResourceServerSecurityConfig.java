@@ -54,15 +54,18 @@ public class ResourceServerSecurityConfig {
                 .cors(Customizer.withDefaults())
                 .authorizeHttpRequests(authz -> authz
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                        .requestMatchers("/error", "/error/**").permitAll()
                         // WebSocket connection is initialized without Authorization header containing user's token
                         // as browsers do not allow setting custom headers on WebSocket requests
                         .requestMatchers("/socket/**").permitAll()
                         .requestMatchers("/health").permitAll()
                         .requestMatchers("/static/**").permitAll()
+                        .requestMatchers("/quay").permitAll()
+                        .requestMatchers("/quay/occupancy").permitAll()
                         .anyRequest().authenticated()
                 )
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwtConfigurer -> jwtConfigurer.jwtAuthenticationConverter(getJwtAuthenticationConverter())))
-                .addFilterAfter(new ServletPolicyEnforcerFilter(httpRequest -> policyEnforcerConfig()),
+                .addFilterAfter(new SafePolicyEnforcerFilter(httpRequest -> policyEnforcerConfig()),
                         BearerTokenAuthenticationFilter.class);
         return http.build();
     }

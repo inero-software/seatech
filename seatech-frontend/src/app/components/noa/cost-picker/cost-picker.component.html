@@ -2,13 +2,13 @@
     <p-listbox
       optionLabel="provision.costType.name"
       [disabled]="disabled() || editAmountsOnly()"
-      [options]="availableWrapper()"
-      optionDisabled="disabled"
-      optionValue="provision"
+      [options]="available()"
+      dataKey="costType"
       [ngModel]="selected()"
       (ngModelChange)="selectProvisions($event)"
       [multiple]="true"
       [filter]="true"
+      [filterFields]="['costType.name']"
       [filterPlaceHolder]="t('filter')"
       [listStyle]="{ height: '30rem', maxHeight: '30rem' }"
       class="list"
@@ -16,8 +16,7 @@
       <ng-template pTemplate="header">
         <div class="list-header">{{availableHeader()}}</div>
       </ng-template>
-      <ng-template let-wrapper pTemplate="item" class="item">
-        @let item = wrapper.provision;
+      <ng-template let-item pTemplate="item" class="item">
         <div [pTooltip]="tooltipText(item)" showDelay="300">
           <b>{{item.costType.name}}</b>
           <br>
@@ -42,23 +41,18 @@
       <div class="list-header">{{selectedHeader()}}</div>
     </ng-template>
       <ng-template let-item pTemplate="item" class="item">
-        @let managed = isManaged(item);
-
         <div [pTooltip]="tooltipText(item)" showDelay="300">
           <div class="item-header">
             <b>{{item.costType.name}}</b>
             <i
               class="pi pi-times remove-icon"
-              [class.enabled]="!editAmountsOnly() && !disabled() && !managed"
+              [class.enabled]="!editAmountsOnly() && !disabled()"
               (click)="removeItem(item)"
             ></i>
           </div>
           {{costTypePriceForShip(item.costType)}} {{item.costType.unit}}
           @if (item.costType.plannedPriceUpdate) {
             <i class="pi pi-exclamation-circle price-update-icon"></i>
-          }
-          @else if (managed) {
-            <i class="pi pi-info-circle auto-managed-icon"></i>
           }
 
           <br>
@@ -67,7 +61,7 @@
               <div class="quantity-input-wrapper">
                 <p-inputNumber
                   [min]="item.costType.units[$index]?.decimalPlaces > 0 ? 0.25 : 1"
-                  [disabled]="disabled() || managed"
+                  [disabled]="disabled()"
                   [ngModelOptions]="{standalone: true}"
                   [(ngModel)]="item.quantities[$index]"
                   (onKeyDown)="onInputKeyDown($event)"

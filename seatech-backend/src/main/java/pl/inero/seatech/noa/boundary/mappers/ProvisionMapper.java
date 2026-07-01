@@ -120,13 +120,13 @@ public class ProvisionMapper extends UniformDTOEntityMapper<Provision, Provision
 
     private <I> void validateUniqueIds(List<I> ids) {
         boolean allUnique = ids.stream().distinct().count() == ids.size();
-        if (!allUnique) throw new CostTypeException(HttpStatus.BAD_REQUEST, "Duplicate provision requests.");
+        if (!allUnique) throw new CostTypeException(HttpStatus.BAD_REQUEST, "costtype.duplicate.provision.requests");
     }
 
     private <T, I> void validateAllEntitiesFound(List<I> ids, List<T> needed, BiFunction<I, T, Boolean> idMatch) {
         boolean allFound = ids.stream()
                 .allMatch(id -> needed.stream().anyMatch(entity -> idMatch.apply(id, entity)));
-        if (!allFound) throw new CostTypeException(HttpStatus.BAD_REQUEST, "Invalid units or cost types.");
+        if (!allFound) throw new CostTypeException(HttpStatus.BAD_REQUEST, "costtype.invalid.units.or.types");
     }
 
     private static CostType getNeededCostType(ProvisionDTO dto, List<CostType> neededCostTypes) {

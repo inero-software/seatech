@@ -11,7 +11,7 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 @Constraint(validatedBy = ValidShippingDueRulesConditionValidator.class)
 public @interface ValidShippingDueRulesCondition {
-    String message() default "Value to check type doesn't match value to compare.";
+    String message() default "{shippingDueRuleCondition.invalid}";
 
     // Boilerplate
     Class<?>[] groups() default {};

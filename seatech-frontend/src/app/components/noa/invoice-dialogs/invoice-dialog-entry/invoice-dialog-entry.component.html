@@ -1,0 +1,64 @@
+<div *transloco="let t;">
+  <p-dialog [(visible)]="visible" [modal]="true" [draggable]="false" styleClass="invoice-dialog" (onHide)="hideDialog()">
+    <ng-template pTemplate="header">
+      <div class="p-dialog-title">
+        @if (invoiceDues().shippingDuesBasedOnAis && !invoiceDues().calculatedOnFrontend) {
+          {{ t('noa.invoiceData.header') }}
+        }
+        @else {
+            {{ t('noa.invoiceData.headerEstimated') }}
+            <i class="pi pi-question-circle" [pTooltip]="getTooltip()"></i>
+        }
+      </div>
+    </ng-template>
+    <p-tabView scrollable>
+      <p-tabPanel [header]="t('noa.invoiceData.commonShippingDues')" *ngIf="Object.keys(invoiceDues().sharedShippingDues).length > 0">
+        <h2>
+          {{ t('noa.invoiceData.CO') }}: {{ companyName || t('noa.invoiceData.emptyRecipient') }}
+          <br>
+          {{ t('noa.invoiceData.vesselName') }}: {{ vesselName }}
+        </h2>
+
+        <app-provision-price-table 
+          [provisionPrices]="invoiceDues().sharedShippingDues" 
+          [totals]="invoiceDues().sharedShippingDuesTotals" 
+          [allCostTypes]="allCostTypes">
+        </app-provision-price-table>
+      </p-tabPanel>
+      <p-tabPanel [header]="t('pricing.SHIPPING_DUE')">
+        <h2>
+          {{ t('noa.invoiceData.CO') }}: {{ companyName || t('noa.invoiceData.emptyRecipient') }}
+          <br>
+          {{ t('noa.invoiceData.vesselName') }}: {{ vesselName }}
+        </h2>
+
+        <app-provision-price-table 
+          [provisionPrices]="invoiceDues().shippingDues" 
+          [totals]="invoiceDues().shippingDuesTotals" 
+          [allCostTypes]="allCostTypes">
+        </app-provision-price-table>
+      </p-tabPanel>
+      @for (recipientDues of invoiceDues().commodityDues; track recipientDues.recipient) {
+        @let recipient = recipientDues.recipient || t("noa.invoiceData.emptyRecipient");
+        <p-tabPanel [header]="t('noa.invoiceData.commodityDuesHeader', { recipient })">
+          <h2>{{ t('noa.invoiceData.invoicedTo') }} {{ recipient }}</h2>
+
+          <app-provision-price-table 
+            [provisionPrices]="recipientDues.dues" 
+            [totals]="recipientDues.totals" 
+            [allCostTypes]="allCostTypes">
+          </app-provision-price-table>
+        </p-tabPanel>
+      }
+      <p-tabPanel [header]="t('pricing.SERVICE')" *ngIf="invoiceDues().serviceDues">
+        <h2>{{ t('noa.invoiceData.invoicedTo') }} {{ companyName || t('noa.invoiceData.emptyRecipient') }}</h2>
+
+        <app-provision-price-table 
+          [provisionPrices]="invoiceDues().serviceDues!.dues" 
+          [totals]="invoiceDues().serviceDues!.totals" 
+          [allCostTypes]="allCostTypes">
+        </app-provision-price-table>
+      </p-tabPanel>
+    </p-tabView>
+  </p-dialog>
+</div>

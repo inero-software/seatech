@@ -6,6 +6,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageChannel;
+import org.springframework.messaging.MessagingException;
 import org.springframework.messaging.simp.config.ChannelRegistration;
 import org.springframework.messaging.simp.config.MessageBrokerRegistry;
 import org.springframework.messaging.simp.stomp.StompCommand;
@@ -62,21 +63,26 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
                         NativeMessageHeaderAccessor.getAccessor(message, StompHeaderAccessor.class);
 
                 if (accessor != null && StompCommand.CONNECT.equals(accessor.getCommand())) {
-                    try {
-                        List<String> tokenHeader = accessor.getNativeHeader(TOKEN_HEADER);
-                        if (tokenHeader != null && !tokenHeader.isEmpty()) {
-                            var token = tokenHeader.getFirst();
-                            final Jwt jwt = jwtDecoder.decode(token);
-                            final Authentication authentication = new JwtAuthenticationToken(jwt);
-                            authentication.setAuthenticated(true);
-                            accessor.setUser(authentication);
-                        }
-                    } catch (Exception e) {
-                        throw new RuntimeException(e);
-                    }
+                    authenticateConnect(accessor, message);
                 }
                 return message;
             }
         });
+    }
+
+    private void authenticateConnect(StompHeaderAccessor accessor, Message<?> message) {
+        List<String> tokenHeader = accessor.getNativeHeader(TOKEN_HEADER);
+        if (tokenHeader == null || tokenHeader.isEmpty()) {
+            throw new MessagingException(message, "STOMP CONNECT rejected: missing '" + TOKEN_HEADER + "' header");
+        }
+
+        try {
+            final Jwt jwt = jwtDecoder.decode(tokenHeader.getFirst());
+            final Authentication authentication = new JwtAuthenticationToken(jwt);
+            authentication.setAuthenticated(true);
+            accessor.setUser(authentication);
+        } catch (Exception e) {
+            throw new MessagingException(message, "STOMP CONNECT rejected: invalid authentication token", e);
+        }
     }
 }

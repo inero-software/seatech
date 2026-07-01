@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 import pl.inero.seatech.auth.boundary.controllers.dto.KeycloakUserDTO;
 import pl.inero.seatech.auth.boundary.controllers.dto.UserDTO;
 import pl.inero.seatech.auth.entity.Attributes;
+import pl.inero.seatech.auth.entity.Roles;
 import pl.inero.seatech.auth.entity.UserData;
 import pl.inero.seatech.commons.utils.SafeAccess;
 import pl.inero.seatech.company.boundary.exceptions.CompanyException;
@@ -40,7 +41,7 @@ public class UserMapper {
                 companyRepository.findById(companyId).orElse(null);
     }
 
-    private List<String> getUserRoles(KeycloakUserDTO user) {
+    public List<String> getUserRoles(KeycloakUserDTO user) {
         try {
             return user.getClientRoles().get(resourceServerClientId);
         } catch (Exception ignored) {
@@ -63,7 +64,7 @@ public class UserMapper {
     private MultivaluedHashMap<String, String> mapUserAttributes(UserDTO user) throws CompanyException {
         MultivaluedHashMap<String, String> attributes = new MultivaluedHashMap<>();
         if (user.getCompanyBid() != null) {
-            Company company = companyRepository.findByBid(user.getCompanyBid()).orElseThrow(() -> new CompanyException(HttpStatus.NOT_FOUND, "Company not found"));
+            Company company = companyRepository.findByBid(user.getCompanyBid()).orElseThrow(() -> new CompanyException(HttpStatus.NOT_FOUND, "company.notfound"));
             attributes.add(Attributes.COMPANY_ATTRIBUTE_KEY, String.valueOf(company.getId()));
         }
         return attributes;
@@ -89,13 +90,18 @@ public class UserMapper {
                 .build();
     }
 
+    public boolean isPortStaffMember(List<String> roles) {
+        return roles != null && (roles.contains(Roles.PORT_COORDINATOR) || roles.contains(Roles.PORT_CONTROLLER));
+    }
+
     public UserData mapToUserData(String userId, UserDTO userDTO) {
         Company company = companyRepository.findByBid(userDTO.getCompanyBid()).orElse(null);
         return new UserData(
                 UUID.fromString(userId),
                 userDTO.getFirstName(),
                 userDTO.getLastName(),
-                company
+                company,
+                isPortStaffMember(userDTO.getRoles())
         );
     }
 

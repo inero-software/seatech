@@ -12,6 +12,9 @@ public class MasterDTO {
     @JsonProperty("IMO")
     private Long imo;
 
+    @JsonProperty("NAME")
+    private String name;
+
     @JsonProperty("FLAG")
     private String flag;
 

@@ -17,8 +17,20 @@ public class VesselfinderApiConfig {
     @Value("${vesselfinder.api.client-port-locode}")
     private String clientPortLocode;
 
+    @Value("${vesselfinder.api.anchorage-param}")
+    private Anchorage anchorage;
+
     @Value("${vesselfinder.api.log-credits}")
     private boolean logCredits;
+
+    @Value("${vesselfinder.api.can-send-actual-warning-emails}")
+    private boolean canSendActualWarningEmails;
+
+    @Value("${vesselfinder.api.credits-warning-thresholds}")
+    private int[] creditsWarningThresholds;
+
+    @Value("${vesselfinder.api.credits-warning-email-addresses}")
+    private String[] creditsWarningEmailAddresses;
 
     @Value("${vesselfinder.api.query-timeout}")
     private int timeout;

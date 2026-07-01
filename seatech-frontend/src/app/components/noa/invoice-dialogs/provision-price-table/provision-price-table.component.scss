@@ -1,0 +1,44 @@
+table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+app-header-row,
+app-provision-rows,
+app-total-rows {
+  display: contents;
+}
+
+table::ng-deep {
+  th, td {
+    border: 1px solid #ddd;
+    padding: 8px;
+  }
+  
+  th {
+    text-align: center !important;
+  }
+  
+  .price-per-col {
+    text-align: right;
+  }
+  
+  .price-col {
+    color: var(--highlight-color);
+    padding-left: 1em;
+    text-align: right;
+  }
+  
+  .total-row td {
+    border: none;
+  }
+  
+  .total-row .price-col, .total-row .total {
+    border: 1px solid #ddd;
+  }
+  
+  .total {
+    text-align: right;
+    font-weight: bold;
+  }
+}

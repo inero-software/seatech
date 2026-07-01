@@ -18,14 +18,16 @@ public class BlacklistController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public void addToBlacklist(@RequestBody ImoListItem imoListItem) {
+    public ResponseEntity<Void> addToBlacklist(@RequestBody ImoListItem imoListItem) {
         blacklistService.add(imoListItem);
+        return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 
     @DeleteMapping("/{imo}")
     @ResponseStatus(HttpStatus.OK)
-    public void removeFromBlacklist(@PathVariable String imo) {
+    public ResponseEntity<Void> removeFromBlacklist(@PathVariable String imo) {
         blacklistService.remove(imo);
+        return ResponseEntity.ok().build();
     }
 
     @GetMapping()

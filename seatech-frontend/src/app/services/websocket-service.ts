@@ -10,14 +10,11 @@ import {RxStompConfig} from '@stomp/rx-stomp';
   providedIn: 'root',
 })
 export class WebsocketService {
-  token?: string;
-
   private noaStatusUpdate: Subject<NoaStatusUpdate> =
     new Subject<NoaStatusUpdate>();
 
   constructor(private rxStompService: RxStompService,
               private keycloakService: KeycloakService) {
-    this.token = this.keycloakService.getKeycloakInstance().token;
     this.rxStompService
       .watch('/user/queue/noa-status-update')
       .subscribe((message: any): void => {
@@ -33,10 +30,10 @@ export class WebsocketService {
   }
 
   public setupWebsockets(): void {
-    if (!this.token) {
+    if (!this.keycloakService.getKeycloakInstance().token) {
       return;
     }
-    const stompConfig: RxStompConfig = eventsRxStompConfig(this.token);
+    const stompConfig: RxStompConfig = eventsRxStompConfig(this.keycloakService);
     this.rxStompService.configure(stompConfig);
     this.rxStompService.activate();
   }

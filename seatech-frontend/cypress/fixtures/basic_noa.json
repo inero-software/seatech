@@ -11,12 +11,16 @@
   "shipTypeValue": "Commodity",
   "deadweight": "5",
   "nextPort": "DKVOR",
+  "nextPortCode": "DKVOR",
+  "nextPortCountryCode": "DK",
   "length": "6",
   "eta": "08/09/2025 09:54",
   "ownerName": "Test Owner",
   "etd": "08/09/2025 10:54",
   "purposeOfCall": "Test purpose",
   "lastPort": "PLWLA",
+  "lastPortCode": "PLWLA",
+  "lastPortCountryCode": "PL",
   "commodities": [
     {
       "name": "Group 2",

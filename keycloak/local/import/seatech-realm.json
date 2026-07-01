@@ -1152,7 +1152,7 @@
         "ownerManagedAccess" : false,
         "displayName" : "Quay list resource",
         "attributes" : { },
-        "uris" : [ "/quay", "/quay/available-quays", "/quay/{id}/occupancy" ],
+        "uris" : [ "/quay", "/quay/available-quays", "/quay/occupancy", "/quay/{id}/occupancy" ],
         "scopes" : [ {
           "name" : "GET"
         }, {
@@ -1223,6 +1223,26 @@
         "uris" : [ "/constants/*" ],
         "scopes" : [ {
           "name" : "GET"
+        } ],
+        "icon_uri" : ""
+      }, {
+        "name" : "document-resource",
+        "ownerManagedAccess" : false,
+        "displayName" : "Document Resource",
+        "attributes" : { },
+        "uris" : [ "/documents/*" ],
+        "scopes" : [ {
+          "name" : "GET"
+        } ],
+        "icon_uri" : ""
+      }, {
+        "name" : "exports-resource",
+        "ownerManagedAccess" : false,
+        "displayName" : "Exports Resource",
+        "attributes" : { },
+        "uris" : [ "/export/*" ],
+        "scopes" : [ {
+          "name" : "POST"
         } ],
         "icon_uri" : ""
       } ],
@@ -1554,6 +1574,28 @@
         "config" : {
           "resources" : "[\"noa-resource\"]",
           "scopes" : "[\"DELETE\"]",
+          "applyPolicies" : "[\"Port Staff policy\"]"
+        }
+      }, {
+        "name" : "Download documents",
+        "description" : "",
+        "type" : "scope",
+        "logic" : "POSITIVE",
+        "decisionStrategy" : "AFFIRMATIVE",
+        "config" : {
+          "resources" : "[\"document-resource\"]",
+          "scopes" : "[\"GET\"]",
+          "applyPolicies" : "[\"All Users Policy\"]"
+        }
+      }, {
+        "name" : "Export",
+        "description" : "",
+        "type" : "scope",
+        "logic" : "POSITIVE",
+        "decisionStrategy" : "AFFIRMATIVE",
+        "config" : {
+          "resources" : "[\"exports-resource\"]",
+          "scopes" : "[\"POST\"]",
           "applyPolicies" : "[\"Port Staff policy\"]"
         }
       } ],

@@ -15,6 +15,7 @@ import org.springframework.web.reactive.function.client.WebClient;
 import pl.inero.commons.auth.boundary.AuthContext;
 import pl.inero.seatech.auth.boundary.controllers.dto.KeycloakUserDTO;
 import pl.inero.seatech.auth.boundary.controllers.dto.KeycloakUserBaseDTO;
+import org.springframework.web.reactive.function.client.WebClientResponseException;
 import pl.inero.seatech.auth.boundary.controllers.dto.UserDTO;
 import pl.inero.seatech.auth.boundary.exceptions.UserException;
 import pl.inero.seatech.auth.boundary.mappers.UserMapper;
@@ -162,7 +163,7 @@ public class UserDataService {
 
     public void enableUser(String userId, boolean enabled) {
         if (Objects.equals(userId, authContext.getSubject())) {
-            throw new UserException(HttpStatus.BAD_REQUEST, "Cannot disable yourself.");
+            throw new UserException(HttpStatus.BAD_REQUEST, "user.disable.yourself.forbidden");
         }
 
         webClient.put()
@@ -188,18 +189,26 @@ public class UserDataService {
         userDataRepository.save(userData);
     }
 
-    private String createKeycloakUser(KeycloakUserDTO user) {
-        final ResponseEntity<Void> responseEntity = webClient.post()
-                .uri(appProperties.getKeycloakBaseUrl() + "/admin/realms/" + appProperties.getKeycloakRealm()
-                        + "/users")
-                .bodyValue(user)
-                .retrieve()
-                .onStatus(HttpStatusCode::isError,
-                        response -> Mono
-                                .error(new UserException(HttpStatus.INTERNAL_SERVER_ERROR, "Could not create user.")))
-                .toBodilessEntity()
-                .block();
-        return responseEntity.getCreatedObjectId();
+    public String createKeycloakUser(KeycloakUserDTO user)
+            throws UserException, WebClientResponseException {
+
+        try {
+            final ResponseEntity<Void> responseEntity = webClient.post()
+                    .uri(appProperties.getKeycloakBaseUrl() + "/admin/realms/" + appProperties.getKeycloakRealm() + "/users")
+                    .bodyValue(user)
+                    .retrieve()
+                    .toBodilessEntity()
+                    .block();
+
+            return responseEntity.getCreatedObjectId();
+        } catch (WebClientResponseException ex) {
+            var status = ex.getStatusCode();
+            if (status.equals(HttpStatus.CONFLICT)) {
+                throw new UserException(HttpStatus.BAD_REQUEST, "keycloak.users.uniqueEmail");
+            } else {
+                throw new UserException(HttpStatus.BAD_REQUEST, ex.getMessage());
+            }
+        }
     }
 
     private void sendRequiredActionsRequest(String userId) {
@@ -224,7 +233,7 @@ public class UserDataService {
 
     public void updateUser(String userId, UserDTO userDTO) {
         if (Objects.equals(userId, authContext.getSubject())) {
-            throw new UserException(HttpStatus.BAD_REQUEST, "Cannot edit yourself.");
+            throw new UserException(HttpStatus.BAD_REQUEST, "user.edit.yourself.forbidden");
         }
         updateUserDB(userId, userDTO);
         KeycloakUserDTO user = userMapper.mapToKeycloakUserDTO(userDTO);
@@ -240,11 +249,21 @@ public class UserDataService {
         UserData userData = get(UUID.fromString(userId));
         if (userData == null)
             return;
+
+        userData.setPortStaffMember(userMapper.isPortStaffMember(userDTO.getRoles()));
+        userData.setGivenName(userDTO.getFirstName());
+        userData.setFamilyName(userDTO.getLastName());
+
         UUID currentCompanyId = SafeAccess.getOrNull(userData.getCompany(), Company::getBid);
         UUID newCompanyId = userDTO.getCompanyBid();
-        if (currentCompanyId == newCompanyId)
-            return;
-        updateUserCompany(userData, userDTO);
+        if (currentCompanyId != newCompanyId) {
+            Company company = companyRepository.findByBid(userDTO.getCompanyBid()).orElse(null);
+            if (company == null && userDTO.getCompanyBid() != null) {
+                throw new CompanyException(HttpStatus.BAD_REQUEST, "Company with the given ID does not exist.");
+            }
+            userData.setCompany(company);
+        }
+        userDataRepository.save(userData);
     }
 
     private void updateUserData(String userId, KeycloakUserDTO dto) {
@@ -253,17 +272,6 @@ public class UserDataService {
             return;
         userData.setGivenName(dto.getFirstName());
         userData.setFamilyName(dto.getLastName());
-        userDataRepository.save(userData);
-    }
-
-    private void updateUserCompany(UserData userData, UserDTO userDTO) {
-        Company company = companyRepository.findByBid(userDTO.getCompanyBid()).orElse(null);
-        if (company == null && userDTO.getCompanyBid() != null) {
-            throw new CompanyException(HttpStatus.BAD_REQUEST, "Company with the given ID does not exist.");
-        }
-        userData.setCompany(company);
-        userData.setGivenName(userDTO.getFirstName());
-        userData.setFamilyName(userDTO.getLastName());
         userDataRepository.save(userData);
     }
 

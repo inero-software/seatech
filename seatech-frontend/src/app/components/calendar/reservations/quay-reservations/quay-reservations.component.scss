@@ -1,0 +1,161 @@
+.all-quays-view {
+  width: 100%;
+  
+  .quays-header,
+  .quay-row {
+    min-width: fit-content;
+  }
+
+  &.public-view {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+}
+
+.quays-header {
+  display: flex;
+  gap: 0;
+  border-bottom: 2px solid #ccc;
+  padding: 10px 0;
+  font-weight: bold;
+  text-align: center;
+  background-color: #f5f5f5;
+  flex-shrink: 0;
+}
+
+.quay-label-column {
+  width: 150px;
+  min-width: 150px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px;
+}
+
+.day-column {
+  flex: 1;
+  min-width: 120px;
+  text-align: center;
+  border-left: 1px solid #ccc;
+  padding: 5px;
+}
+
+.quays-container {
+  width: 100%;
+
+  .public-view & {
+    flex: 1;
+    overflow-y: auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+.quay-row {
+  display: flex;
+  border-bottom: 1px solid #ddd;
+  min-height: 80px;
+  
+  .public-view & {
+    flex: 1;
+    min-height: 0;
+  }
+  
+  &:hover {
+    background-color: #fafafa;
+  }
+}
+
+.quay-label {
+  width: 150px;
+  min-width: 150px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  padding: 10px;
+  border-right: 2px solid #ccc;
+  background-color: #f9f9f9;
+}
+
+.quay-label-end {
+  width: 150px;
+  min-width: 150px;
+  border-left: 2px solid #ccc;
+  background-color: #f9f9f9;
+}
+
+.quay-days-wrapper {
+  flex: 1;
+  display: flex;
+  position: relative;
+  min-width: 0;
+}
+
+.quay-day-cell {
+  flex: 1;
+  min-width: 120px;
+  border-left: 1px dotted #ccc;
+  position: relative;
+  padding: 5px 2px;
+}
+
+.noa-lane {
+  position: relative;
+  height: 100%;
+  min-height: 70px;
+}
+
+.noa-lane-absolute {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  pointer-events: none;
+}
+
+.quay-occupancy-block {
+  position: absolute;
+  cursor: pointer;
+  min-height: 20px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  padding: 0 5px;
+  border-radius: 0.5rem;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  transition: transform 0.2s, box-shadow 0.2s;
+  pointer-events: auto;
+  overflow: hidden;
+  
+  .block-label {
+    width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: center;
+    font-size: 0.875rem;
+    line-height: 1.2;
+  }
+  
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+    z-index: 10;
+  }
+}
+
+.block-label {
+  width: inherit;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+}

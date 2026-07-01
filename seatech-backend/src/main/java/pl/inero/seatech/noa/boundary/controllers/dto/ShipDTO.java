@@ -29,7 +29,7 @@ public class ShipDTO {
     @Length(min = 2, max = 255)
     private String owner;
 
-    private ShipType shipType;
+    private String shipType; // Must be one of the values from ShipType entity
 
     private String shipTypeOther;
 

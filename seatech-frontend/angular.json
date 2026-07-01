@@ -38,7 +38,10 @@
               "src/styles.scss",
               "node_modules/@annotorious/openseadragon/dist/annotorious-openseadragon.css"
             ],
-            "scripts": []
+            "scripts": [
+              "node_modules/openseadragon/build/openseadragon/openseadragon.min.js",
+              "node_modules/@picturae/openseadragonselection/dist/openseadragonselection.js"
+            ]
           },
           "configurations": {
             "production": {
@@ -151,7 +154,10 @@
               "src/styles.scss",
               "node_modules/@annotorious/openseadragon/dist/annotorious-openseadragon.css"
             ],
-            "scripts": []
+            "scripts": [
+              "node_modules/openseadragon/build/openseadragon/openseadragon.min.js",
+              "node_modules/@picturae/openseadragonselection/dist/openseadragonselection.js"
+            ]
           }
         }
       }

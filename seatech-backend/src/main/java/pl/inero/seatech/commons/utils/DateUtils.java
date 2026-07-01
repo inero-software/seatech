@@ -1,11 +1,13 @@
 package pl.inero.seatech.commons.utils;
 
+import jakarta.annotation.Nullable;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import pl.inero.seatech.commons.json.Formats;
 
 import java.time.*;
 import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.time.temporal.TemporalAccessor;
 import java.time.temporal.TemporalAdjusters;
 import java.util.Date;
@@ -107,6 +109,30 @@ public class DateUtils {
             return 0;
         }
         return (int) ((Duration.between(from, to).toSeconds() + SECONDS_IN_DAY - 1) / SECONDS_IN_DAY);
+    }
+
+    /**
+     * Returns the number of different dates the time interval covers. (inclusive of start and end dates)
+     */
+    public static int datesBetween(LocalDate from, LocalDate to) {
+        if (from == null || to == null) {
+            return 0;
+        }
+
+        return (int) Math.abs(ChronoUnit.DAYS.between(from, to)) + 1;
+    }
+
+    public static boolean intervalsOverlap(
+            @Nullable LocalDateTime start1, @Nullable LocalDateTime end1,
+            @Nullable LocalDateTime start2, @Nullable LocalDateTime end2
+    ) {
+        LocalDateTime effectiveStart1 = (start1 != null) ? start1 : LocalDateTime.MIN;
+        LocalDateTime effectiveStart2 = (start2 != null) ? start2 : LocalDateTime.MIN;
+
+        LocalDateTime effectiveEnd1 = (end1 != null) ? end1 : LocalDateTime.MAX;
+        LocalDateTime effectiveEnd2 = (end2 != null) ? end2 : LocalDateTime.MAX;
+
+        return !effectiveStart1.isAfter(effectiveEnd2) && !effectiveStart2.isAfter(effectiveEnd1);
     }
 }
 

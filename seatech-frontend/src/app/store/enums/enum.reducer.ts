@@ -1,7 +1,7 @@
 import { Action, createFeatureSelector, createReducer, createSelector, on } from "@ngrx/store";
 import * as enumActions from './enum.actions';
 import { Enums } from "../../models/constants.model";
-import { CargoOperations, NoaSortBy, NoaState, SortDirection } from "../../models/noa.model";
+import { NoaSortBy, NoaState, SortDirection } from "../../models/noa.model";
 import { CostCategory, CostTypeTag } from "../../models/cost-type.model";
 
 const initialEnums: Enums = {
@@ -10,8 +10,10 @@ const initialEnums: Enums = {
     noaSortBy: [],
     sortDirection: [],
     cargoOperations: [],
+    shipType: [],
     noaState: [],
     role: [],
+    exportColumn: [],
 };
 
 const _enumReducer = createReducer(
@@ -24,8 +26,10 @@ const _enumReducer = createReducer(
         noaSortBy: enums.noaSortBy,
         sortDirection: enums.sortDirection,
         cargoOperations: enums.cargoOperations,
+        shipType: enums.shipType,
         noaState: enums.noaState,
         role: enums.role,
+        exportColumn: enums.exportColumn,
     }))
 );
   
@@ -40,6 +44,8 @@ export const selectCostCategory = createSelector(selectEnumState, (state: Enums)
 export const selectCostTypeTag = createSelector(selectEnumState, (state: Enums) => state.costTypeTag as CostTypeTag[]);
 export const selectNoaSortBy = createSelector(selectEnumState, (state: Enums) => state.noaSortBy as NoaSortBy[]);
 export const selectSortDirection = createSelector(selectEnumState, (state: Enums) => state.sortDirection as SortDirection[]);
-export const selectCargoOperations = createSelector(selectEnumState, (state: Enums) => state.cargoOperations as CargoOperations[]);
+export const selectCargoOperations = createSelector(selectEnumState, (state: Enums) => state.cargoOperations);
+export const selectShipType = createSelector(selectEnumState, (state: Enums) => state.shipType);
 export const selectNoaState = createSelector(selectEnumState, (state: Enums) => state.noaState as NoaState[]);
 export const selectRole = createSelector(selectEnumState, (state: Enums) => state.role);
+export const selectExportColumn = createSelector(selectEnumState, (state: Enums) => state.exportColumn);

@@ -144,15 +144,17 @@ public class NoaFilterService {
             Join<Noa, Entry> entryJoin = root.join(Noa_.entries, JoinType.LEFT);
             Join<Entry, Quay> quayJoin = entryJoin.join(Entry_.quay, JoinType.LEFT);
             Join<Entry, UserData> issuerJoin = entryJoin.join(Entry_.issuer, JoinType.LEFT);
+            Join<Noa, Ship> shipJoin = root.join(Noa_.ship, JoinType.LEFT);
+            Join<Ship, ShipType> shipTypeJoin = shipJoin.join(Ship_.shipType, JoinType.LEFT);
 
             List<Expression<String>> searchableFields = List.of(
-                    root.get(Noa_.ship).get(Ship_.imo),
                     root.get(Noa_.berthNumber),
-                    root.get(Noa_.ship).get(Ship_.name),
-                    root.get(Noa_.ship).get(Ship_.callSign),
-                    root.get(Noa_.ship).get(Ship_.nationalityCode),
-                    root.get(Noa_.ship).get(Ship_.shipType).as(String.class),
-                    root.get(Noa_.ship).get(Ship_.shipTypeOther),
+                    shipJoin.get(Ship_.imo),
+                    shipJoin.get(Ship_.name),
+                    shipJoin.get(Ship_.callSign),
+                    shipJoin.get(Ship_.nationalityCode),
+                    shipJoin.get(Ship_.shipTypeOther),
+                    shipTypeJoin.get(ShipType_.value),
                     entryJoin.get(Entry_.rejectionComment),
                     entryJoin.get(Entry_.lastPort),
                     entryJoin.get(Entry_.berthNumber),
@@ -226,6 +228,11 @@ public class NoaFilterService {
     }
 
     public List<Entry> filterEntriesForNoa(Noa noa, boolean isSearchInCompany) {
+        // Filter entries for admin
+        if (authContext.isUserInRole(Roles.ROLE_ADMIN)) {
+            return noa.getEntries().stream().toList();
+        }
+
         // Filter entries for port staff
         if (authContext.isUserInAnyRole(Roles.ROLE_PORT_COORDINATOR, Roles.ROLE_PORT_CONTROLLER, Roles.ROLE_VIEWER)) {
             return noa.getEntries().stream()

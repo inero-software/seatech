@@ -88,3 +88,8 @@ tr {
   min-height: 60%;
   width: calc(100% - 20px);
 }
+
+:host ::ng-deep .p-datatable .p-datatable-loading-overlay {
+  background: transparent;
+  margin-top: 5rem;
+}

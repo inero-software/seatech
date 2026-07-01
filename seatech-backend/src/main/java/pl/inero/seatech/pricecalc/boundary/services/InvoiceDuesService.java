@@ -7,7 +7,10 @@ import pl.inero.seatech.costtype.control.repositories.CostTypeRepository;
 import pl.inero.seatech.costtype.entity.CostCategory;
 import pl.inero.seatech.costtype.entity.CostType;
 import pl.inero.seatech.costtype.entity.CostTypeTag;
+import pl.inero.seatech.noa.boundary.controllers.dto.EntryDTO;
 import pl.inero.seatech.noa.entity.Entry;
+import pl.inero.seatech.noa.entity.Noa;
+import pl.inero.seatech.pricecalc.dto.AggregateInvoiceDues;
 import pl.inero.seatech.pricecalc.dto.InvoiceDues;
 import pl.inero.seatech.pricecalc.dto.ProvisionPriceDTO;
 import pl.inero.seatech.pricecalc.dto.RecipientDues;
@@ -32,22 +35,20 @@ public class InvoiceDuesService {
         if (invoiceDues.getServiceDues() != null) {
             invoiceDues.getServiceDues().setDues(
                     invoiceDues.getServiceDues().getDues().stream()
-                            .sorted(Comparator.comparing(ProvisionPriceDTO::getCurrency))
-                            .toList()
-            );
+                            .sorted(Comparator.comparing(ProvisionPriceDTO::getCurrency,
+                                    Comparator.nullsLast(Comparator.naturalOrder())))
+                            .toList());
         }
         invoiceDues.setCommodityDues(
                 invoiceDues.getCommodityDues().stream()
-                        .sorted(Comparator.comparing(RecipientDues::getRecipient))
-                        .toList()
-        );
-        invoiceDues.getCommodityDues().forEach(recipientDues ->
-                recipientDues.setDues(
-                        recipientDues.getDues().stream()
-                                .sorted(Comparator.comparing(ProvisionPriceDTO::getCurrency))
-                                .toList()
-                )
-        );
+                        .sorted(Comparator.comparing(RecipientDues::getRecipient,
+                                Comparator.nullsLast(Comparator.naturalOrder())))
+                        .toList());
+        invoiceDues.getCommodityDues().forEach(recipientDues -> recipientDues.setDues(
+                recipientDues.getDues().stream()
+                        .sorted(Comparator.comparing(ProvisionPriceDTO::getCurrency,
+                                Comparator.nullsLast(Comparator.naturalOrder())))
+                        .toList()));
     }
 
     private Map<String, BigDecimal> registerCommodityDues(InvoiceDues invoiceDues, Entry entry) {
@@ -83,8 +84,8 @@ public class InvoiceDuesService {
         return shippingDuesTotals;
     }
 
-    private void registerSharedShippingDues(InvoiceDues invoiceDues, Entry entry, List<CostType> shippingDuesCostTypes) {
-        List<ProvisionPriceDTO> sharedShippingDues = shippingDuesEvaluationService.calculateSharedShippingDues(entry.getNoa(), shippingDuesCostTypes);
+    private void registerSharedShippingDues(AggregateInvoiceDues invoiceDues, Noa noa, List<CostType> shippingDuesCostTypes) {
+        List<ProvisionPriceDTO> sharedShippingDues = shippingDuesEvaluationService.calculateSharedShippingDues(noa, shippingDuesCostTypes);
         Map<String, BigDecimal> sharedShippingDuesTotals = priceCalculationService.sumPrices(sharedShippingDues);
 
         invoiceDues.setSharedShippingDues(sharedShippingDues);
@@ -110,7 +111,6 @@ public class InvoiceDuesService {
         Map<String, BigDecimal> commoditiesTotals = registerCommodityDues(invoiceDues, entry);
         Map<String, BigDecimal> shippingDuesTotals = registerShippingDues(invoiceDues, entry, shippingDuesCostTypes);
         Map<String, BigDecimal> serviceDuesTotals = registerServiceDues(invoiceDues, entry);
-        registerSharedShippingDues(invoiceDues, entry, shippingDuesCostTypes);
 
         Map<String, BigDecimal> totals = priceCalculationService.addTotalsByCurrency(commoditiesTotals, shippingDuesTotals);
         totals = priceCalculationService.addTotalsByCurrency(totals, serviceDuesTotals);
@@ -119,5 +119,71 @@ public class InvoiceDuesService {
 
         sortInvoiceDuesLists(invoiceDues);
         return invoiceDues;
+    }
+
+    private void sumEntryTotalsToAggregate(List<InvoiceDues> entryDues, AggregateInvoiceDues aggregateInvoiceDues) {
+        Map<String, BigDecimal> shippingDuesTotals = new HashMap<>();
+        Map<String, BigDecimal> duesTotals = new HashMap<>();
+
+        for (InvoiceDues invoiceDues : entryDues) {
+            shippingDuesTotals = priceCalculationService.addFormattedTotals(invoiceDues.getShippingDuesTotals(), shippingDuesTotals);
+            duesTotals = priceCalculationService.addFormattedTotals(invoiceDues.getDuesTotals(), duesTotals);
+        }
+
+        shippingDuesTotals = priceCalculationService.addFormattedTotals(aggregateInvoiceDues.getSharedShippingDuesTotals(), shippingDuesTotals);
+        duesTotals = priceCalculationService.addFormattedTotals(aggregateInvoiceDues.getSharedShippingDuesTotals(), duesTotals);
+
+        aggregateInvoiceDues.setShippingDuesTotals(priceCalculationService.formatTotals(shippingDuesTotals));
+        aggregateInvoiceDues.setDuesTotals(priceCalculationService.formatTotals(duesTotals));
+    }
+
+    private void sumEntryRecipientTotalsToAggregate(List<InvoiceDues> entryDues, AggregateInvoiceDues aggregateInvoiceDues) {
+        Map<String, Map<String, BigDecimal>> recipientTotalsMap = new HashMap<>();
+
+        for (InvoiceDues invoiceDues : entryDues) {
+            if (invoiceDues.getCommodityDues() == null) {
+                continue;
+            }
+
+            for (RecipientDues recipientDues : invoiceDues.getCommodityDues()) {
+                String recipient = recipientDues.getRecipient();
+                Map<String, BigDecimal> currentTotals = recipientTotalsMap.getOrDefault(recipient, new HashMap<>());
+
+                currentTotals = priceCalculationService.addFormattedTotals(recipientDues.getTotals(), currentTotals);
+                recipientTotalsMap.put(recipient, currentTotals);
+            }
+        }
+
+        Map<String, Map<String, String>> formattedRecipientTotalsMap = recipientTotalsMap.entrySet().stream()
+                .collect(Collectors.toMap(
+                        Map.Entry::getKey,
+                        e -> priceCalculationService.formatTotals(e.getValue())
+                ));
+
+        aggregateInvoiceDues.setRecipientTotals(formattedRecipientTotalsMap);
+    }
+
+    public AggregateInvoiceDues getAggregateInvoiceDues(List<EntryDTO> entries, Noa noa) {
+        List<InvoiceDues> entryDues = entries.stream()
+                .map(EntryDTO::getInvoiceDues)
+                .toList();
+
+        return getAggregateInvoiceDuesByInvoiceDues(entryDues, noa);
+    }
+
+    public AggregateInvoiceDues getAggregateInvoiceDuesByInvoiceDues(List<InvoiceDues> entryDues, Noa noa) {
+        AggregateInvoiceDues aggregateInvoiceDues = new AggregateInvoiceDues();
+        List<CostType> shippingDuesCostTypes = costTypeRepository.findAllByCategory(CostCategory.SHIPPING_DUE);
+
+        registerSharedShippingDues(aggregateInvoiceDues, noa, shippingDuesCostTypes);
+        sumEntryTotalsToAggregate(entryDues, aggregateInvoiceDues);
+        sumEntryRecipientTotalsToAggregate(entryDues, aggregateInvoiceDues);
+
+        for (InvoiceDues invoiceDues : entryDues) {
+            invoiceDues.setSharedShippingDues(aggregateInvoiceDues.getSharedShippingDues());
+            invoiceDues.setSharedShippingDuesTotals(aggregateInvoiceDues.getSharedShippingDuesTotals());
+        }
+
+        return aggregateInvoiceDues;
     }
 }

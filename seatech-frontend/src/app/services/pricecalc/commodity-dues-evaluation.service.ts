@@ -61,7 +61,9 @@ export class CommodityDuesEvaluationService {
       commodityDues.push({
         bid: d.costType.bid,
         price: d.price.toFixed(2),
-        currency: d.currency
+        currency: d.currency,
+        pricePer: d.costType.price.toFixed(2),
+        quantities: [{amount: d.tons.toFixed(2), unit: 'ton'}]
       });
       duesByCurrency[d.currency] = (duesByCurrency[d.currency] || 0) + d.price;
     });

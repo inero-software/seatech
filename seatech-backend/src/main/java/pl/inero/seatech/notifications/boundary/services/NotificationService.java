@@ -19,8 +19,10 @@ import lombok.extern.java.Log;
 import pl.inero.seatech.account.boundary.services.AccountService;
 import pl.inero.seatech.auth.boundary.controllers.dto.KeycloakUserDTO;
 import pl.inero.seatech.auth.boundary.controllers.dto.UserDTO;
+import pl.inero.seatech.auth.boundary.mappers.UserMapper;
 import pl.inero.seatech.auth.boundary.services.UserDataService;
 import pl.inero.seatech.company.boundary.services.CompanyService;
+import pl.inero.seatech.company.entity.Company;
 import pl.inero.seatech.config.AppProperties;
 import pl.inero.seatech.noa.boundary.controllers.dto.NoaStatusUpdate;
 import pl.inero.seatech.noa.entity.Entry;
@@ -42,32 +44,50 @@ public class NotificationService {
     private final AccountService accountService;
     private final MessageSource messageSource;
     private final CompanyService companyService;
+    private final UserMapper userMapper;
 
     public void sendNoaStatusUpdateToRole(String message, String role, Noa noa, Entry entry) {
+        sendNoaStatusUpdateToRole(message, role, noa, entry, null);
+    }
+
+    public void sendNoaStatusUpdateToRole(String message, String role, Noa noa, Entry entry,
+                                          byte[] screenshotData) {
         List<UserDTO> users = userDataService.getUsersWithRole(role);
-        users.forEach(user -> sendNoaStatusUpdateToUser(message, user.getBid(), user.getCompanyBid(), noa, entry));
+        users.forEach(user -> sendNoaStatusUpdateToUser(message, user.getBid(), user.getCompanyBid(), noa, entry,
+            screenshotData));
     }
 
     public void sendNoaStatusUpdateToUser(String message, String userId, UUID companyBid, Noa noa, Entry entry) {
+        sendNoaStatusUpdateToUser(message, userId, companyBid, noa, entry, null);
+    }
+
+    public void sendNoaStatusUpdateToUser(String message, String userId, UUID companyBid, Noa noa, Entry entry,
+                                          byte[] screenshotData) {
         if (userId == null) {
             return;
         }
         KeycloakUserDTO user = userDataService.getKeycloakUser(userId);
 
-        String email = user.getEmail();
-        List<String> recipients = new ArrayList<>(List.of(email));
+        List<String> recipients = new ArrayList<>();
+        boolean isPortStaffMember = userMapper.isPortStaffMember(userMapper.getUserRoles(user));
+        boolean shouldIgnorePersonalEmail = appProperties.isIgnorePersonalEmailsToPortStaff() && isPortStaffMember;
+        if (!shouldIgnorePersonalEmail) {
+            recipients.add(user.getEmail());
+        }
         addAdditionalRecipients(recipients, companyBid);
 
         Locale locale = user.getFirstAttribute(LOCALE_KEY) != null ? Locale.of(user.getFirstAttribute(LOCALE_KEY))
                 : null;
-        sendNoaStatusUpdateToUser(message, userId, recipients, noa, entry, locale);
+        sendNoaStatusUpdateToUser(message, userId, recipients, noa, entry, locale, screenshotData);
     }
 
-    private void sendNoaStatusUpdateToUser(String message, String userId, List<String> recipients, Noa noa, Entry entry, Locale locale) {
+    private void sendNoaStatusUpdateToUser(String message, String userId, List<String> recipients, Noa noa, Entry entry,
+                                           Locale locale, byte[] screenshotData) {
         try {
             Notification notification = saveAndSendNotification(message, userId, noa, entry, locale);
-            if (appProperties.emailNotificationEnabled)
-                emailNotificationService.send(recipients, notification, locale);
+            if (appProperties.emailNotificationEnabled && !recipients.isEmpty()) {
+                emailNotificationService.send(recipients, notification, locale, screenshotData);
+            }
         } catch (Exception e) {
             log.warning("Error sending notification: " + e.getMessage());
         }
@@ -116,5 +136,30 @@ public class NotificationService {
                 .orElseThrow(() -> new NotificationException(HttpStatus.NOT_FOUND, "Notification not found"));
         notification.setUnread(false);
         notificationRepository.save(notification);
+    }
+
+    public void sendNoaStatusUpdateBasedOnIssuer(String message, String role, Noa noa, Entry entry,
+                                                  byte[] screenshotData) {
+        var currentUser = userDataService.get(UUID.fromString(userDataService.getUserId()));
+        var issuer = entry.getIssuer();
+
+        if (issuer == null) {
+            sendNoaStatusUpdateToRole(message, role, noa, entry, screenshotData);
+            return;
+        }
+
+        boolean currentUserIsPortStaff = currentUser != null && currentUser.isPortStaffMember();
+
+        if (!currentUserIsPortStaff) {
+            sendNoaStatusUpdateToRole(message, role, noa, entry, screenshotData);
+        }
+        else {
+            List<String> recipients = new ArrayList<>();
+            if (!appProperties.isIgnorePersonalEmailsToPortStaff()) {
+                recipients.add(userDataService.getKeycloakUser(issuer.getUserId().toString()).getEmail());
+            }
+            sendNoaStatusUpdateToUser(message, issuer.getUserId().toString(), recipients, noa, entry, null, screenshotData);
+        }
+
     }
 }

@@ -11,6 +11,7 @@ import { ContactUsRequest } from '../../../models/contact-us-request.model';
 import { catchError, finalize, tap } from 'rxjs';
 import { MessageService } from 'primeng/api';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+import { getErrorMessage } from '../../../utils/validation-utils';
 
 @Component({
   selector: 'app-contact-us',
@@ -75,7 +76,7 @@ export class ContactUsComponent {
       .contactUs(this.buildContactRequest())
       .pipe(
         tap(() => this.onSuccess()),
-        catchError(async () => this.onError()),
+        catchError(async (e) => this.onError(e)),
         finalize(() => {
           this.loading.set(false);
           this.hide();
@@ -92,11 +93,11 @@ export class ContactUsComponent {
     });
   }
 
-  private onError() {
+  private onError(e: any = null) {
     this.messageService.add({
       severity: 'error',
-      summary: this.translocoService.translate('error'),
-      detail: this.translocoService.translate('settings.contactUs.error'),
+      summary: this.translocoService.translate('settings.contactUs.error'),
+      detail: getErrorMessage(e),
     });
   }
 

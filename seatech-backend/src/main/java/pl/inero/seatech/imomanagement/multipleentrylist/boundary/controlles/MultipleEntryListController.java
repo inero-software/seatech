@@ -18,14 +18,16 @@ public class MultipleEntryListController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public void addToMultipleEntryList(@RequestBody ImoListItem imoListItem) {
+    public ResponseEntity<Void> addToMultipleEntryList(@RequestBody ImoListItem imoListItem) {
         multipleEntryListService.add(imoListItem);
+        return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 
     @DeleteMapping("/{imo}")
     @ResponseStatus(HttpStatus.OK)
-    public void removeFromMultipleEntryList(@PathVariable String imo) {
+    public ResponseEntity<Void> removeFromMultipleEntryList(@PathVariable String imo) {
         multipleEntryListService.remove(imo);
+        return ResponseEntity.ok().build();
     }
 
     @GetMapping()

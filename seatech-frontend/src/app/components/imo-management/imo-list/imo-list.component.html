@@ -2,17 +2,14 @@
   <h3 style="margin-top: .25rem">{{ t('title')}}</h3>
   <div class="table-container">
     <p-table [value]="imos()" [scrollable]="true" [tableStyle]="{'table-layout': 'fixed', 'width': '100%'}"
-             scrollHeight="35vh" [globalFilterFields]="['imo', 'remarks']" #table>      <ng-template pTemplate="caption">
+      scrollHeight="35vh" [globalFilterFields]="['imo', 'remarks']" [loading]="loading()" #table>
+      <ng-template pTemplate="caption">
         <p-iconField iconPosition="left">
           <p-inputIcon>
             <i class="pi pi-search"></i>
           </p-inputIcon>
-          <input
-            pInputText
-            type="text"
-            style="max-width: 100%"
-            (input)="table.filterGlobal($any($event.target).value, 'contains')"
-            placeholder="Search"/>
+          <input pInputText type="text" style="max-width: 100%"
+            (input)="table.filterGlobal($any($event.target).value, 'contains')" placeholder="Search" />
         </p-iconField>
       </ng-template>
       <ng-template pTemplate="header">
@@ -27,7 +24,8 @@
           <td class="imo-col">{{ imo.imo }}</td>
           <td class="remark-col" [pTooltip]="imo.remarks">{{ imo.remarks }}</td>
           <td class="action-col">
-            <p-button icon="pi pi-trash" severity="danger" styleClass="delete-button" (onClick)="deleteImo(imo.imo)"></p-button>
+            <p-button icon="pi pi-trash" severity="danger" styleClass="delete-button"
+              (onClick)="deleteImo(imo.imo)"></p-button>
           </td>
         </tr>
       </ng-template>
@@ -46,7 +44,8 @@
           <label for="newImo">{{ t('imo') }}</label>
           <input pInputText id="newImo" type="text" formControlName="newImo" style="width: 100%" />
         </div>
-        <p-button class="add-button" [label]="t('save')" [disabled]="buttonDisabled()" (onClick)="addImo()" [loading]="loading()"></p-button>
+        <p-button class="add-button" [label]="t('save')" [disabled]="buttonDisabled()" (onClick)="addImo()"
+          [loading]="loading()"></p-button>
         <div class="error">
           <ng-container *ngIf="imoAlreadyOnList(); else empty">
             {{ t('alreadyOnList') }}

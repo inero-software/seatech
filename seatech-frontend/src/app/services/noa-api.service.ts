@@ -19,10 +19,22 @@ export class NoaApiService {
     return trimmed;
   }
 
-  getShipDataCompletion(imo: string): Observable<ShipForm> {
+  private buildFormDataWithFiles(noa: NoaDTO, files: File[], mapImage?: Blob): FormData {
+    const formData = new FormData();
+    formData.append('noa', new Blob([JSON.stringify(noa)], { type: 'application/json' }));
+    files.forEach(file => formData.append('files', file));
+
+    if (mapImage) {
+      formData.append('screenshot', mapImage, `map-selection-${Date.now()}.png`);
+    }
+
+    return formData;
+  }
+
+  getShipDataCompletion(imo: string, vesselfinderOnly: boolean): Observable<ShipForm> {
     let trimmed = this.normalizeImo(imo);
 
-    return this.httpClient.get<ShipForm>(`/api/imo`, {params: {imo: trimmed}})
+    return this.httpClient.get<ShipForm>(`/api/imo`, {params: {imo: trimmed, vesselfinderOnly}})
         .pipe(
           timeout({
             each: environment.imoAutocompleteTimeout,
@@ -31,9 +43,9 @@ export class NoaApiService {
         );
   }
 
-  submitNoa(noa: NoaDTO) {
+  submitNoa(noa: NoaDTO, files: File[], mapImage?: Blob) {
     noa.ship.imo = this.normalizeImo(noa.ship.imo);
-    return this.httpClient.post('/api/noa', noa);
+    return this.httpClient.post('/api/noa', this.buildFormDataWithFiles(noa, files, mapImage));
   }
 
   getNoaList(criteria: NoaCriteriaDto) {
@@ -53,24 +65,24 @@ export class NoaApiService {
     return this.httpClient.get<{ content: NoaDTO[], totalElements: number }>('/api/noa/list', {params});
   }
 
-  editNoa(noa: NoaDTO, entryBid: string | null) {
+  editNoa(noa: NoaDTO, entryBid: string | null, files: File[], mapImage?: Blob) {
     noa.ship.imo = this.normalizeImo(noa.ship.imo);
     if (entryBid === null) {
-      return this.addEntryToNoa(noa)
+      return this.addEntryToNoa(noa, files, mapImage)
     }
-    return this.httpClient.put(`/api/noa/${noa.bid}/${entryBid}`, noa);
+    return this.httpClient.put(`/api/noa/${noa.bid}/${entryBid}`, this.buildFormDataWithFiles(noa, files, mapImage));
   }
 
-  addEntryToNoa(noa: NoaDTO) {
-    return this.httpClient.put(`/api/noa/${noa.bid}`, noa);
+  addEntryToNoa(noa: NoaDTO, files: File[], mapImage?: Blob) {
+    return this.httpClient.put(`/api/noa/${noa.bid}`, this.buildFormDataWithFiles(noa, files, mapImage));
   }
 
   getNoaRequest(noaBid: string) {
     return this.httpClient.get<NoaWithChanges>(`/api/noa/${noaBid}`);
   }
 
-  rejectNoa(noa: NoaDTO, entryBid: string) {
-    return this.httpClient.patch(`/api/noa/state/reject/${entryBid}`, noa);
+  rejectNoa(noa: NoaDTO, entryBid: string, files: File[], mapImage?: Blob) {
+    return this.httpClient.patch(`/api/noa/state/reject/${entryBid}`, this.buildFormDataWithFiles(noa, files, mapImage));
   }
 
   changeState(bid: string, entryBid: string, state: NoaState) {
@@ -83,5 +95,9 @@ export class NoaApiService {
 
   removeNoa(bid: string) {
     return this.httpClient.delete(`/api/noa/${bid}`);
+  }
+
+  searchPortCodes(name: string): Observable<{ portCode: string; countryCode: string; portName: string }[]> {
+    return this.httpClient.get<{ portCode: string; countryCode: string; portName: string }[]>('/api/noa/port-codes/search', { params: { name } });
   }
 }

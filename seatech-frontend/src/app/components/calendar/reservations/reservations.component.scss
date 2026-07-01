@@ -13,7 +13,8 @@ table {
   @media (max-width: 768px) {
     overflow-y: visible;
   }
-  overflow-y: auto;
+  overflow-y: hidden;
+  height: 100%;
 }
 
 .noa-details-container {

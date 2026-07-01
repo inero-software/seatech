@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { CostTypeDTO } from '../../models/cost-type.model';
 import { Provision } from '../../models/provision.model';
-import { InvoiceDues, ShipType } from '../../components/noa/models/form-models';
+import { InvoiceDues } from '../../components/noa/models/form-models';
 import { CommodityDuesEvaluationService } from './commodity-dues-evaluation.service';
 import { PriceCalculationService } from './price-calculation.service';
 import { ShippingDuesEvaluationService } from './shipping-dues-evaluation.service';
@@ -61,9 +61,10 @@ export class InvoiceDuesService {
     grossTonnage: number | null | undefined,
     length: number | null | undefined,
     entries: number,
-    shipType: ShipType,
+    shipType: string,
+    calculateDaysByHours: boolean,
   ) {
-    let {dues: shippingDues, shippingDuesBasedOnAis} = this.shippingDuesEvaluationService.calculateShippingDues(shippingDuesCostTypes, eta, etd, aisArrival, aisDeparture, grossTonnage, length, entries, shipType);
+    let {dues: shippingDues, shippingDuesBasedOnAis} = this.shippingDuesEvaluationService.calculateShippingDues(shippingDuesCostTypes, eta, etd, aisArrival, aisDeparture, grossTonnage, length, entries, shipType, calculateDaysByHours);
     let shippingDuesTotals = this.priceCalculationService.sumPrices(shippingDues);
 
     invoiceDues.shippingDues = shippingDues;
@@ -80,7 +81,7 @@ export class InvoiceDuesService {
     entries: number, 
     grossTonnage: number | null | undefined, 
     length: number | null | undefined,
-    shipType: ShipType
+    shipType: string
   ) {
     let sharedShippingDues = this.shippingDuesEvaluationService.calculateSharedShippingDues(shippingDuesCostTypes, summedDaysAllEntries, entries, grossTonnage, length, shipType);
     let sharedShippingDuesTotals = this.priceCalculationService.sumPrices(sharedShippingDues);
@@ -124,9 +125,10 @@ export class InvoiceDuesService {
     issuerName: string,
     entries: number,
     summedDaysAllEntries: number,
-    shipType: ShipType | null | undefined,
+    shipType: string | null | undefined,
+    calculateDaysByHours: boolean,
   ): InvoiceDues {
-    shipType = shipType || ShipType.OTHER;
+    shipType = shipType || "OTHER";
 
     let invoiceDues: InvoiceDues = {
       commodityDues: [],
@@ -142,7 +144,7 @@ export class InvoiceDuesService {
     };
 
     let commoditiesTotal = this.registerCommodityDues(invoiceDues, commodities, ispsFeeByCurrency, grossTonnage, length);
-    let shippingDuesTotals = this.registerShippingDues(invoiceDues, shippingDuesCostTypes, eta, etd, aisArrival, aisDeparture, grossTonnage, length, entries, shipType);
+    let shippingDuesTotals = this.registerShippingDues(invoiceDues, shippingDuesCostTypes, eta, etd, aisArrival, aisDeparture, grossTonnage, length, entries, shipType, calculateDaysByHours);
     let serviceDuesTotals = this.registerServiceDues(invoiceDues, services, issuerName, grossTonnage, length);
     this.registerSharedShippingDues(invoiceDues, shippingDuesCostTypes, summedDaysAllEntries, entries, grossTonnage, length, shipType);
     

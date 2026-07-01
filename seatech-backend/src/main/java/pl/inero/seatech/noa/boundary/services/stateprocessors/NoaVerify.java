@@ -23,15 +23,15 @@ public class NoaVerify extends NoaStateProcessor {
     @Override
     protected void validate(Entry entry, NoaState state) throws NoaException {
         if (entry == null) {
-            throw new NoaException(HttpStatus.NOT_FOUND, "Entry not found");
+            throw new NoaException(HttpStatus.NOT_FOUND, "noa.entry.notfound");
         }
 
         if (entry.getState() != NoaState.NOTICED_ABT_DEPARTURE) {
-            throw new NoaException(HttpStatus.BAD_REQUEST, "Cannot verify NoA in this state.");
+            throw new NoaException(HttpStatus.BAD_REQUEST, "noa.verify.state.invalid");
         }
 
         if (!authContext.isUserInRole(Roles.ROLE_PORT_COORDINATOR)) {
-            throw new NoaException(HttpStatus.FORBIDDEN, "Only port coordinator can verify NoAs.");
+            throw new NoaException(HttpStatus.FORBIDDEN, "noa.verify.forbidden");
         }
     }
 

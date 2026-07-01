@@ -27,13 +27,13 @@ public class NoaComplete extends NoaStateProcessor {
     @Override
     protected void validate(Entry entry, NoaState state) throws NoaException {
         if (entry == null) {
-            throw new NoaException(HttpStatus.NOT_FOUND, "Entry not found");
+            throw new NoaException(HttpStatus.NOT_FOUND, "noa.entry.notfound");
         }
         if (entry.getState() != NoaState.VERIFIED) {
-            throw new NoaException(HttpStatus.BAD_REQUEST, "Cannot complete NoA in this state.");
+            throw new NoaException(HttpStatus.BAD_REQUEST, "noa.complete.state.invalid");
         }
         if (!authContext.isUserInRole(Roles.ROLE_PORT_CONTROLLER)) {
-            throw new NoaException(HttpStatus.FORBIDDEN, "Only port controller can complete NoAs.");
+            throw new NoaException(HttpStatus.FORBIDDEN, "noa.complete.forbidden");
         }
     }
 

@@ -28,16 +28,18 @@ public class UserData {
     private String familyName;
 
     private UUID userId;
+    private boolean portStaffMember;
 
     public String getFullName() {
         return StringUtils.trimToEmpty(givenName) + " " + StringUtils.trimToEmpty(familyName);
     }
 
-    public UserData(UUID userId, String givenName, String familyName, Company company) {
+    public UserData(UUID userId, String givenName, String familyName, Company company, boolean portStaffMember) {
         this.userId = userId;
         this.givenName = givenName;
         this.familyName = familyName;
         this.company = company;
+        this.portStaffMember = portStaffMember;
     }
 
     public UserData(UUID userId, Company company) {

@@ -1,0 +1,16 @@
+@for (totalCurrency of Object.keys(totals()).sort(); track totalCurrency) {
+  <tr class="total-row" *transloco="let t; prefix: 'noa.invoiceData'">
+    <td></td>
+    <td></td>
+    <td class="total">
+      {{ t("totalShippingDues") }}
+      @if (Object.keys(totals()).length > 1) {
+        ({{ totalCurrency }})
+      }
+    </td>
+    <td class="price-col">
+      {{ totals()[totalCurrency] }}
+      {{ totalCurrency }}
+    </td>
+  </tr>
+}

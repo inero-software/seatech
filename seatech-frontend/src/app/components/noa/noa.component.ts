@@ -1,3 +1,4 @@
+import { KeyValuePipe, NgForOf, NgIf } from '@angular/common';
 import {
   Component,
   HostListener,
@@ -5,14 +6,69 @@ import {
   OnDestroy,
   OnInit,
   signal,
+  ViewChild,
   WritableSignal,
 } from '@angular/core';
-import { LayoutWithHeaderComponent } from '../layout-with-header/layout-with-header.component';
+import { toObservable } from '@angular/core/rxjs-interop';
+import {
+  FormBuilder,
+  FormGroup,
+  FormsModule,
+  Validators,
+} from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
+import {
+  translate,
+  TranslocoDirective,
+  TranslocoService,
+} from '@jsverse/transloco';
+import { Store } from '@ngrx/store';
+import { ConfirmationService, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
+import { CheckboxModule } from "primeng/checkbox";
+import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import { DialogModule } from 'primeng/dialog';
+import { InputTextareaModule } from 'primeng/inputtextarea';
 import { StepperModule } from 'primeng/stepper';
-import { ShipDataComponent } from './ship-data/ship-data.component';
-import { ShipDetailsComponent } from './ship-details/ship-details.component';
+import { ToastModule } from 'primeng/toast';
+import { debounceTime, finalize, firstValueFrom, Observable, Subscription } from 'rxjs';
+import { environment } from '../../../environments/environment';
+import { ComponentCanDeactivate } from '../../guards/pending-changes.guard';
+import {
+  CostCategory,
+  CostTypeDTO,
+  CostTypeTag,
+} from '../../models/cost-type.model';
+import { NoaState } from '../../models/noa.model';
+import {
+  cloneProvision,
+  cloneProvisions,
+  costTypeToProvision,
+  Provision,
+  ProvisionDTO,
+  ProvisionQuantity,
+} from '../../models/provision.model';
+import { Quay } from '../../models/quay.model';
+import { AuthService } from '../../services/auth.service';
+import { CostTypeApiService } from '../../services/cost-type-api.service';
+import { NoaApiService } from '../../services/noa-api.service';
+import { NoaDifferenceService } from '../../services/noa-difference.service';
+import { QuayService } from '../../services/quay.service';
+import { InvoiceDuesService } from '../../services/pricecalc/invoice-dues.service';
+import { ShippingDuesEvaluationService } from '../../services/pricecalc/shipping-dues-evaluation.service';
+import { UserNotificationService } from '../../services/user-notification.service';
+import { selectPortContactEmail, selectServerFeatures } from '../../store/serverConfig/serverConfig.reducer';
+import { selectQuay } from '../../store/quays/quays.reducer';
+import { datesBetween, daysBetween, validDate } from '../../utils/date-utils';
+import { getErrorMessage } from "../../utils/validation-utils";
+import { DateValidators } from '../../validators/date-validators';
+import { NoaValidators } from '../../validators/noa-validators';
+import { CalendarComponent } from '../calendar/calendar.component';
+import { LayoutWithHeaderComponent } from '../layout-with-header/layout-with-header.component';
+import { AssignIssuerDialogComponent } from "./assign-issuer-dialog/assign-issuer-dialog.component";
 import { CostsFormComponent } from './costs-form/costs-form.component';
+import { EntriesTableSidebarComponent } from "./entries-table-sidebar/entries-table-sidebar.component";
+import { InvoiceDialogEntryComponent } from './invoice-dialogs/invoice-dialog-entry/invoice-dialog-entry.component';
 import {
   EMPTY_INVOICE_DUES,
   EntryDTO,
@@ -22,70 +78,16 @@ import {
   SHIP_DETAILS_FORM_MOCK,
   SHIP_FORM_MOCK,
   ShipDTO,
-  ShipType,
 } from './models/form-models';
-import { ToastModule } from 'primeng/toast';
-import { ConfirmationService, MessageService } from 'primeng/api';
-import { ActivatedRoute, Router } from '@angular/router';
-import {
-  FormBuilder,
-  FormGroup,
-  FormsModule,
-  Validators,
-} from '@angular/forms';
-import { NoaValidators } from '../../validators/noa-validators';
-import { NoaApiService } from '../../services/noa-api.service';
-import { DateValidators } from '../../validators/date-validators';
-import { NoaState, CargoOperations } from '../../models/noa.model';
-import { environment } from '../../../environments/environment';
-import { ComponentCanDeactivate } from '../../guards/pending-changes.guard';
-import {
-  cloneProvision,
-  cloneProvisions,
-  costTypeToProvision,
-  Provision,
-  ProvisionDTO,
-  ProvisionQuantity,
-} from '../../models/provision.model';
-import { CostTypeApiService } from '../../services/cost-type-api.service';
-import {
-  CostCategory,
-  CostTypeDTO,
-  CostTypeTag,
-} from '../../models/cost-type.model';
-import {debounceTime, finalize, firstValueFrom, Observable, Subscription} from 'rxjs';
-import { toObservable } from '@angular/core/rxjs-interop';
-import { PriceCalculationService } from '../../services/pricecalc/price-calculation.service';
-import { AuthService } from '../../services/auth.service';
-import { CalendarComponent } from '../calendar/calendar.component';
-import { DialogModule } from 'primeng/dialog';
-import { InputTextareaModule } from 'primeng/inputtextarea';
-import { KeyValuePipe, NgForOf, NgIf } from '@angular/common';
-import { NoaDifferenceListComponent } from './noa-difference-list/noa-difference-list.component';
-import { NoaBottomBarComponent } from './noa-bottom-bar/noa-bottom-bar.component';
-import { Quay } from '../../models/quay.model';
-import { UserNotificationService } from '../../services/user-notification.service';
-import {
-  translate,
-  TranslocoDirective,
-  TranslocoService,
-} from '@jsverse/transloco';
-import { NoaInvoiceDialogComponent } from './noa-invoice-dialog/noa-invoice-dialog.component';
-import { NoaDifferenceService } from '../../services/noa-difference.service';
 import { FormAction, NoaFormAction } from './models/noa-action';
-import { ConfirmDialogModule } from 'primeng/confirmdialog';
-import { Store } from '@ngrx/store';
-import { selectQuay } from '../../store/quays/quays.reducer';
-import { selectPortContactEmail } from '../../store/info/info.reducer';
-import { AssignIssuerDialogComponent } from "./assign-issuer-dialog/assign-issuer-dialog.component";
 import { purposeOfCallToEnum, purposeOfCallToTranslation, PurposeOptions } from './models/purpose-of-call';
-import { EntriesTableSidebarComponent } from "./entries-table-sidebar/entries-table-sidebar.component";
-import { daysBetween, validDate } from '../../utils/date-utils';
-import { CheckboxModule } from "primeng/checkbox";
-import { InvoiceDuesService } from '../../services/pricecalc/invoice-dues.service';
-import { ShippingDuesEvaluationService } from '../../services/pricecalc/shipping-dues-evaluation.service';
-
-const MAX_STEP = 3;
+import { NoaBottomBarComponent } from './noa-bottom-bar/noa-bottom-bar.component';
+import { NoaDifferenceListComponent } from './noa-difference-list/noa-difference-list.component';
+import { ShipDataComponent } from './ship-data/ship-data.component';
+import { ShipDetailsComponent } from './ship-details/ship-details.component';
+import { anyTruthyField } from '../../utils/object-utils';
+import { DocumentDTO } from '../../models/document.model';
+import { ServerFeatures } from '../../models/constants.model';
 
 @Component({
   selector: 'app-noa',
@@ -107,7 +109,7 @@ const MAX_STEP = 3;
     NoaBottomBarComponent,
     NoaDifferenceListComponent,
     TranslocoDirective,
-    NoaInvoiceDialogComponent,
+    InvoiceDialogEntryComponent,
     KeyValuePipe,
     ConfirmDialogModule,
     AssignIssuerDialogComponent,
@@ -116,23 +118,26 @@ const MAX_STEP = 3;
   ],
   templateUrl: './noa.component.html',
   styleUrl: './noa.component.scss',
-  providers: [ConfirmationService, MessageService],
+  providers: [ConfirmationService],
 })
 export class NoaComponent implements OnInit, OnDestroy, ComponentCanDeactivate {
-  private noaApiService = inject(NoaApiService);
-  private store = inject(Store);
-  private costTypeApiService = inject(CostTypeApiService);
-  private invoiceDuesService = inject(InvoiceDuesService);
-  private shippingDuesEvaluationSerice = inject(ShippingDuesEvaluationService);
-  private messageService = inject(MessageService);
-  private confirmationService = inject(ConfirmationService);
-  private router = inject(Router);
-  private activatedRoute = inject(ActivatedRoute);
-  private fb = inject(FormBuilder);
-  private authService = inject(AuthService);
-  private userNotificationService = inject(UserNotificationService);
-  private translocoService = inject(TranslocoService);
-  private noaDifferenceService = inject(NoaDifferenceService);
+  @ViewChild('calendar') calendar!: CalendarComponent;
+
+  private readonly noaApiService = inject(NoaApiService);
+  private readonly store = inject(Store);
+  private readonly costTypeApiService = inject(CostTypeApiService);
+  private readonly invoiceDuesService = inject(InvoiceDuesService);
+  private readonly shippingDuesEvaluationSerice = inject(ShippingDuesEvaluationService);
+  private readonly messageService = inject(MessageService);
+  private readonly confirmationService = inject(ConfirmationService);
+  private readonly router = inject(Router);
+  private readonly activatedRoute = inject(ActivatedRoute);
+  private readonly fb = inject(FormBuilder);
+  private readonly authService = inject(AuthService);
+  private readonly userNotificationService = inject(UserNotificationService);
+  private readonly translocoService = inject(TranslocoService);
+  private readonly noaDifferenceService = inject(NoaDifferenceService);
+  private readonly quayService = inject(QuayService);
 
   // forms
   shipData!: FormGroup;
@@ -156,8 +161,8 @@ export class NoaComponent implements OnInit, OnDestroy, ComponentCanDeactivate {
 
   invoiceDues = EMPTY_INVOICE_DUES;
 
-  formattedDifferences: { [bid: string]: { [key: string]: { original: any; edited: any } } } = {};
-  formattedHistoricalDifferences: { [bid: string]: { [key: string]: { original: any; edited: any } } } = {};
+  formattedDifferences: { [bid: string]: { [key: string]: { original: any; edited: any; headerOnly?: boolean } } } = {};
+  formattedHistoricalDifferences: { [bid: string]: { [key: string]: { original: any; edited: any; headerOnly?: boolean } } } = {};
 
   previousVersions: NoaDTO | undefined;
   comment: string = '';
@@ -171,6 +176,11 @@ export class NoaComponent implements OnInit, OnDestroy, ComponentCanDeactivate {
   auxEntryData: {services: Provision[], commodities: Provision[], unchanged: boolean}[] = [];
   multipleEntry: boolean = false;
   initialized: boolean = false;
+  hasSystemChanges: boolean = false;
+  aisDepartureSuggestions: Date[] = [];
+
+  multipartUploads: File[] = [];
+  documents: DocumentDTO[] = [];
 
   // dialogs
   displayInvoiceDialog = false;
@@ -181,9 +191,12 @@ export class NoaComponent implements OnInit, OnDestroy, ComponentCanDeactivate {
   // state
   awaiting = signal(false);
   readonly = signal(false);
+  readonlyDocuments = signal(false);
   currentStep = 0;
   canEditCargoAmountOnly = false;
-  automaticallyManagedServiceTags: WritableSignal<CostTypeTag[]> = signal([]);
+
+  // config
+  serverFeatures: ServerFeatures | null = null;
 
   // actions
   formActions: { [key in NoaFormAction]: FormAction } = {
@@ -204,8 +217,7 @@ export class NoaComponent implements OnInit, OnDestroy, ComponentCanDeactivate {
       onclick: () => this.removeNoa(),
       disabled: () => this.awaiting(),
       visible: () =>
-        this.selectedEntry().state === NoaState.AUTO_DRAFT &&
-        this.authService.checkIfContainsRoles(['PORT_COORDINATOR']),
+        false // Hiding the remove button in favor of the cancel button. See issue #179.
     },
     [NoaFormAction.VERIFY]: {
       onclick: () => this.verify(),
@@ -230,7 +242,7 @@ export class NoaComponent implements OnInit, OnDestroy, ComponentCanDeactivate {
       (
         // Can be cancelled by the issuer before arrival
         this.authService.checkIfContainsRoles(['SHIPPING_AGENT', 'SHIP_ADMIN']) &&
-        this.authService.getUserId() === this.selectedEntry().issuer &&
+        (this.authService.getUserId() === this.selectedEntry().issuer || this.authService.isWithinUserCompany(this.selectedEntry())) &&
         this.selectedEntry().state !== undefined &&
         !this.selectedEntry().aisArrival &&
         !this.selectedEntry().aisDeparture &&
@@ -246,7 +258,7 @@ export class NoaComponent implements OnInit, OnDestroy, ComponentCanDeactivate {
     [NoaFormAction.NEXT]: {
       onclick: () => this.nextStep(),
       disabled: () => this.currentFormInvalid(),
-      visible: () => this.currentStep < MAX_STEP,
+      visible: () => this.currentStep < this.maxFormStep(),
     },
     [NoaFormAction.SAVE_DRAFT]: {
       onclick: () => this.saveDraft(),
@@ -255,7 +267,7 @@ export class NoaComponent implements OnInit, OnDestroy, ComponentCanDeactivate {
         let stateAllows = this.originalNoa
           ? this.selectedEntry().state === NoaState.PRIVATE
           : true;
-        return this.currentStep === MAX_STEP && stateAllows;
+        return this.currentStep === this.maxFormStep() && stateAllows;
       },
     },
     [NoaFormAction.SUBMIT]: {
@@ -268,7 +280,7 @@ export class NoaComponent implements OnInit, OnDestroy, ComponentCanDeactivate {
         this.selectedEntry().state !== NoaState.CANCELLED &&
         this.selectedEntry().state !== NoaState.NOTICED_ABT_DEPARTURE &&
         !this.authService.checkIfContainsRoles(['VIEW_ONLY']) &&
-        (this.currentStep === MAX_STEP ||
+        (this.currentStep === this.maxFormStep() ||
           (
             this.originalNoa !== null &&
             this.authService.canEditCargoAmountOnly(this.selectedEntry())
@@ -278,11 +290,14 @@ export class NoaComponent implements OnInit, OnDestroy, ComponentCanDeactivate {
     [NoaFormAction.SAVE]: {
       onclick: () => this.submit(true),
       disabled: () =>
-        (this.currentFormInvalid() || this.awaiting() || this.readonly()),
-      visible: () =>
-        this.originalNoa !== null &&
-        this.selectedEntry().state === NoaState.CONFIRMED &&
-        this.isPortCoordinator(),
+        (this.currentFormInvalid() || this.awaiting() || (this.readonly() && !this.hasOnlyDocumentChanges())),
+      visible: () => // To save changes, we must be editing and either be port coordinator in confirmed state or be anyone and only editing documents
+        this.originalNoa !== null && 
+        (
+          this.selectedEntry().state === NoaState.CONFIRMED && this.isPortCoordinator()
+          ||
+          this.hasOnlyDocumentChanges()
+        )
     },
     [NoaFormAction.CONFIRM]: {
       onclick: () => this.confirm(),
@@ -290,13 +305,16 @@ export class NoaComponent implements OnInit, OnDestroy, ComponentCanDeactivate {
         this.currentFormInvalid() || this.awaiting() ||
         (
           this.isEdited() &&
-          this.authService.getUserId() !== this.selectedEntry().issuer
-        ) ||
-        !this.calendarData.get('quayBid')?.value ||
-        !this.calendarData.get('bollardFrom')?.value ||
-        !this.calendarData.get('bollardTo')?.value,
+          !this.selectedEntry().issuerPortStaffMember
+        )
+          || (environment.formStep4MapType === "custom") &&
+        (
+          !this.calendarData.get('quayBid')?.value ||
+          !this.calendarData.get('bollardFrom')?.value ||
+          !this.calendarData.get('bollardTo')?.value
+        ),
       visible: () =>
-        (this.currentStep === MAX_STEP || this.hasAnyHistoricalDifferences()) &&
+        (this.currentStep === this.maxFormStep() || this.hasAnyHistoricalDifferences()) &&
         this.originalNoa !== null &&
         this.isPortCoordinator() &&
         this.selectedEntry().state == NoaState.SUBMITTED,
@@ -315,7 +333,8 @@ export class NoaComponent implements OnInit, OnDestroy, ComponentCanDeactivate {
       onclick: () => this.displayAssignIssuerDialog = true,
       disabled: () => this.awaiting(),
       visible: () =>
-        this.selectedEntry().state === NoaState.AUTO_DRAFT &&
+        this.originalNoa !== null &&
+        this.selectedEntry().state !== NoaState.PRIVATE &&
         this.authService.checkIfContainsRoles(['PORT_COORDINATOR']),
     },
     [NoaFormAction.CANCEL_VERIFICATION]: {
@@ -331,8 +350,14 @@ export class NoaComponent implements OnInit, OnDestroy, ComponentCanDeactivate {
   protected readonly actions = NoaFormAction;
 
   constructor() {
-    this.subs.push(this.$selectedServices.subscribe(this.updateCostsSummary.bind(this)));
-    this.subs.push(this.$selectedCommodities.subscribe(this.updateCostsSummary.bind(this)));
+    this.subs.push(this.$selectedServices.subscribe(() => {
+      this.updateCostsSummary();
+      this.updateAuxEntryDataFromSignals();
+    }));
+    this.subs.push(this.$selectedCommodities.subscribe(() => {
+      this.updateCostsSummary();
+      this.updateAuxEntryDataFromSignals();
+    }));
 
     this.setupDiffWatcher(this.$selectedServices, () => this.originalNoa, diff => this.formattedDifferences = diff);
     this.setupDiffWatcher(this.$selectedCommodities, () => this.originalNoa, diff => this.formattedDifferences = diff);
@@ -342,6 +367,17 @@ export class NoaComponent implements OnInit, OnDestroy, ComponentCanDeactivate {
     this.initEmptyForms();
     this.selectedEntry = signal(null as any);
     this.updateCurrentNoaAndSelectedEntry();
+
+    if (environment.formStep4MapType === "vesselfinderEmbed") {
+      this.quayService.getVesselfinderMap().subscribe();
+    }
+
+    this.store.select(selectServerFeatures).subscribe((features) => {
+      this.serverFeatures = features;
+      this.updatePortValidatorsFromConfig();
+      this.fillFormWithDefaultsFromConfig();
+      this.updateCostsSummary();
+    });
 
     this.subs.push(
       this.activatedRoute.queryParams.subscribe((queryParams: any) => this.loadNoa(queryParams['bid'], queryParams['entryNumber']))
@@ -362,8 +398,12 @@ export class NoaComponent implements OnInit, OnDestroy, ComponentCanDeactivate {
             next: () => {
               this.exitWithMessageIfNoEditedEntries('noa.removal_successful');
             },
-            error: () => {
-              this.messageService.add({severity: 'error', summary: translate('noa.removal_error')});
+            error: (e: any) => {
+              this.messageService.add({
+                severity: 'error',
+                summary: translate('noa.removal_error'),
+                detail: getErrorMessage(e)
+              });
             }
           })
       });
@@ -413,7 +453,17 @@ export class NoaComponent implements OnInit, OnDestroy, ComponentCanDeactivate {
     this.userNotificationService.removeNotificationIfExists(noaBid);
     this.noaApiService.getNoaRequest(noaBid).subscribe({
       next: (noaWithChanges) => {
+        if (noaWithChanges.noa.entries.length === 0) {
+          this.exitWithMessage(
+            this.translocoService.translate('noa.cantEdit'),
+            'error'
+          );
+          return;
+        }
+
         costTypesInitPromise.then(() => {
+          this.hasSystemChanges = noaWithChanges.hasAutomaticChanges;
+          this.documents = [...noaWithChanges.noa.files!];
           this.initEditingNoa(noaWithChanges.noa, entryNumber);
           this.previousVersions = noaWithChanges.previousVersion;
           this.updateHistoricalDifferences();
@@ -421,6 +471,8 @@ export class NoaComponent implements OnInit, OnDestroy, ComponentCanDeactivate {
           this.updateCurrentNoaAndSelectedEntry(true, entryNumber);
           this.checkEditingIssuer();
           this.multipleEntry = noaWithChanges.noa.multipleEntry;
+          this.updatePortValidatorsFromConfig();
+          this.aisDepartureSuggestions = noaWithChanges.unusedAisDepartureTimes.map(t => new Date(t));
           this.initialized = true;
         });
       },
@@ -433,11 +485,26 @@ export class NoaComponent implements OnInit, OnDestroy, ComponentCanDeactivate {
   }
 
   nextStep() {
-    this.currentStep = Math.min(this.currentStep + 1, MAX_STEP);
+    this.currentStep = Math.min(this.currentStep + 1, this.maxFormStep());
   }
 
   previousStep() {
     this.currentStep = Math.max(this.currentStep - 1, 0);
+  }
+
+  shouldShowCalendarStep() {
+    if (!this.authService.isShippingRole() || this.originalNoa !== null || !this.initialized) {
+      // Port staff or editing an existing NoA - always show
+      return true;
+    }
+
+    // Agents creating new NoAs - show based on config
+    return environment.showFormCalendarStepForAgentsWhenCreating;
+  }
+
+  maxFormStep() {
+    // 0 is the first step
+    return this.shouldShowCalendarStep() ? 3 : 2;
   }
 
   currentFormInvalid() {
@@ -468,6 +535,8 @@ export class NoaComponent implements OnInit, OnDestroy, ComponentCanDeactivate {
       this.canEditCargoAmountOnly = this.authService.canEditCargoAmountOnly(this.selectedEntry());
 
       this.readonly.set(true);
+      // #175 - Always allow for editing documents, unless VIEW_ONLY role
+      this.readonlyDocuments.set(this.authService.checkIfContainsRoles(['VIEW_ONLY']));
       this.shipData.disable();
       this.shipDetails.disable();
       this.servicesData.disable();
@@ -478,6 +547,7 @@ export class NoaComponent implements OnInit, OnDestroy, ComponentCanDeactivate {
       }
     } else {
       this.readonly.set(false);
+      this.readonlyDocuments.set(false);
       this.shipData.enable();
       if (!this.isPortCoordinator()) {
         this.shipData.get('aisArrival')?.disable();
@@ -503,7 +573,50 @@ export class NoaComponent implements OnInit, OnDestroy, ComponentCanDeactivate {
     this.setupDiffWatcher(this.shipData.valueChanges, () => this.originalNoa, diff => this.formattedDifferences = diff);
     this.setupDiffWatcher(this.shipDetails.valueChanges, () => this.originalNoa, diff => this.formattedDifferences = diff);
     this.setupDiffWatcher(this.servicesData.valueChanges, () => this.originalNoa, diff => this.formattedDifferences = diff);
-    this.setupExternalCraneUsageManagement();
+  }
+
+  fillFormWithDefaultsFromConfig() {
+    if (this.initialized && !!this.originalNoa) {
+      // editing view - do not override any values
+      return;
+    }
+
+    // fill the form with defaults
+    if (this.serverFeatures?.defaultCallPurpose) {
+      this.shipDetails.patchValue({
+        purposeOfCall: this.serverFeatures.defaultCallPurpose
+      });
+    }
+
+    if (this.serverFeatures?.defaultCargoOperations) {
+      this.servicesData.patchValue({
+        cargoOperations: this.serverFeatures.defaultCargoOperations
+      });
+    }
+  }
+
+  updatePortValidatorsFromConfig() {
+    let lastPortRequired = !(this.serverFeatures?.lastPortOptional || false);
+    let nextPortRequired = !(this.serverFeatures?.nextPortOptional || false);
+
+    if (lastPortRequired) {
+      this.shipDetails.get('lastPort')?.setValidators([Validators.required, Validators.maxLength(255)]);
+    }
+    else {
+      this.shipDetails.get('lastPort')?.setValidators([Validators.maxLength(255)]);
+    }
+
+    if (nextPortRequired) {
+      this.shipData.get('nextPort')?.setValidators([Validators.required, Validators.maxLength(255)]);
+    }
+    else {
+      this.shipData.get('nextPort')?.setValidators([Validators.maxLength(255)]);
+    }
+
+    this.shipDetails.get('lastPort')?.updateValueAndValidity({ emitEvent: false });
+    this.shipData.get('nextPort')?.updateValueAndValidity({ emitEvent: false });
+
+    this.goBackToFirstInvalidStep();
   }
 
   private getShipDataForm(): FormGroup {
@@ -550,6 +663,8 @@ export class NoaComponent implements OnInit, OnDestroy, ComponentCanDeactivate {
         aisDeparture: [{value: null, disabled: !this.isPortCoordinator()}],
         callSign: ['', [Validators.required, Validators.maxLength(50)]],
         nextPort: ['', [Validators.required, Validators.maxLength(255)]],
+        nextPortCode: ['', [Validators.maxLength(10), Validators.pattern(/^[A-Z0-9]{0,10}$/)]],
+        nextPortCountryCode: ['', [Validators.maxLength(2), Validators.pattern(/^[A-Z]{0,2}$/)]],
       },
       { validators: [
         DateValidators.earlierThan('eta', 'etd', 'estimatedEarlierThan'),
@@ -563,6 +678,8 @@ export class NoaComponent implements OnInit, OnDestroy, ComponentCanDeactivate {
       {
         purposeOfCall: ['', [Validators.required]],
         lastPort: ['', [Validators.required, Validators.maxLength(255)]],
+        lastPortCode: ['', [Validators.maxLength(10), Validators.pattern(/^[A-Z0-9]{0,10}$/)]],
+        lastPortCountryCode: ['', [Validators.maxLength(2), Validators.pattern(/^[A-Z]{0,2}$/)]],
       },
       {
         validators: [
@@ -587,6 +704,11 @@ export class NoaComponent implements OnInit, OnDestroy, ComponentCanDeactivate {
       bollardTo: [null],
       quayBid: [null],
       state: [NoaState.SUBMITTED],
+      x: [null],
+      y: [null],
+      width: [null],
+      height: [null],
+      rotation: [null],
     });
   }
 
@@ -616,6 +738,8 @@ export class NoaComponent implements OnInit, OnDestroy, ComponentCanDeactivate {
       aisDeparture: validDate(entry.aisDeparture) ? new Date(entry.aisDeparture!) : null,
       callSign: ship.callSign,
       nextPort: entry.nextPort,
+      nextPortCode: entry.nextPortCode,
+      nextPortCountryCode: entry.nextPortCountryCode,
       shipType: ship.shipType,
       shipTypeOther: ship.shipTypeOther,
       length: ship.length,
@@ -629,6 +753,8 @@ export class NoaComponent implements OnInit, OnDestroy, ComponentCanDeactivate {
     this.shipDetails.patchValue({
       purposeOfCall: purposeTranslation || entry.purpose,
       lastPort: entry.lastPort,
+      lastPortCode: entry.lastPortCode,
+      lastPortCountryCode: entry.lastPortCountryCode,
     }, {
       emitEvent: emitDiffEvents,
     });
@@ -645,11 +771,19 @@ export class NoaComponent implements OnInit, OnDestroy, ComponentCanDeactivate {
   }
 
   private populateCalendarData(entry: EntryDTO, state?: NoaState, emitDiffEvents: boolean = true) {
+    const proposedDockingPosition = entry.proposedDockingPosition;
+
     this.calendarData.patchValue({
       bollardFrom: entry.bollardFrom,
       bollardTo: entry.bollardTo,
       quayBid: entry.quayBid,
       state: state,
+      // Populate map selection fields if they exist
+      x: proposedDockingPosition?.x || null,
+      y: proposedDockingPosition?.y || null,
+      width: proposedDockingPosition?.width || null,
+      height: proposedDockingPosition?.height || null,
+      rotation: proposedDockingPosition?.rotation || null,
     }, {
       emitEvent: emitDiffEvents,
     });
@@ -692,6 +826,42 @@ export class NoaComponent implements OnInit, OnDestroy, ComponentCanDeactivate {
     }
   }
 
+  updateAuxEntryDataFromSignals() {
+    if (this.selectedEntry() && this.currentNoa && this.auxEntryData) {
+      let currentIndex = this.getSelectedEntryIndex();
+      if (currentIndex >= 0 && currentIndex < this.auxEntryData.length) {
+        this.auxEntryData[currentIndex] = {
+          commodities: this.selectedCommodities(),
+          services: this.selectedServices(),
+          unchanged: this.auxEntryData[currentIndex].unchanged,
+        };
+      }
+    }
+  }
+
+  goBackToFirstInvalidStep() {
+    let shipDataInvalid = this.shipData.invalid;
+    let shipDetailsInvalid = this.shipDetails.invalid;
+    let servicesDataInvalid = this.servicesData.invalid;
+    let calendarDataInvalid = this.calendarData.invalid;
+
+    let firstInvalidStep: number | null = null;
+
+    if (shipDataInvalid) {
+      firstInvalidStep = 0;
+    } else if (shipDetailsInvalid) {
+      firstInvalidStep = 1;
+    } else if (servicesDataInvalid) {
+      firstInvalidStep = 2;
+    } else if (calendarDataInvalid) {
+      firstInvalidStep = 3;
+    }
+
+    if (firstInvalidStep !== null && firstInvalidStep < this.currentStep) {
+      this.currentStep = firstInvalidStep;
+    }
+  }
+
   selectEntry(entry: EntryDTO, rememberCurrent: boolean = true) {
     if (rememberCurrent) {
       this.rememberAuxEntryData();
@@ -705,14 +875,34 @@ export class NoaComponent implements OnInit, OnDestroy, ComponentCanDeactivate {
     this.populateCalendarData(entry, this.selectedEntry().state, false);
     this.updateCostsSummary();
     this.checkEditingIssuer();
-    this.setExternalCraneUsageSelected();
-    this.setExternalCraneUsageManaged();
-    this.setExternalCraneUsageAmount();
+    this.goBackToFirstInvalidStep();
   }
 
   verifyEntry(entry: EntryDTO) {
     this.currentNoa.entries.find(e => e.berthNumber === entry.berthNumber)!.state = NoaState.VERIFIED;
     this.saveNoaEdits(this.currentNoa, entry.bid, false);
+  }
+
+  completeEntry(entry: EntryDTO) {
+    this.awaiting.set(true);
+    this.noaApiService.changeState(this.originalNoa!.bid!, entry.bid!, NoaState.COMPLETED).subscribe({
+      next: () => {
+        this.exitWithMessageIfNoEditedEntries('noaDetails.completeSuccess', false);
+        this.currentNoa.entries.find(e => e.berthNumber === entry.berthNumber)!.state = NoaState.COMPLETED;
+        this.originalNoa!.entries.find(e => e.berthNumber === entry.berthNumber)!.state = NoaState.COMPLETED;
+        if (this.selectedEntry().berthNumber === entry.berthNumber) {
+          this.selectedEntry().state = NoaState.COMPLETED;
+        }
+      },
+      error: (err) => {
+        this.awaiting.set(false);
+        this.messageService.add({
+          severity: 'error',
+          summary: translate('error'),
+          detail: getErrorMessage(err),
+        });
+      },
+    });
   }
 
   addEntry() {
@@ -745,9 +935,7 @@ export class NoaComponent implements OnInit, OnDestroy, ComponentCanDeactivate {
     this.populateCalendarData(entry, this.selectedEntry().state, false);
     this.updateCostsSummary();
 
-    this.setExternalCraneUsageSelected();
-    this.setExternalCraneUsageManaged();
-    this.setExternalCraneUsageAmount();
+    this.goBackToFirstInvalidStep();
   }
 
   async initAvailableCostTypes(bid: string | undefined) {
@@ -857,6 +1045,7 @@ export class NoaComponent implements OnInit, OnDestroy, ComponentCanDeactivate {
       this.messageService.add({
         severity: 'error',
         summary: translate('noa.cantFindServices', { totalFailures }),
+        detail: translate('noa.cantFindServicesDetail'),
       });
     }
     this.updateCostsSummary();
@@ -864,6 +1053,10 @@ export class NoaComponent implements OnInit, OnDestroy, ComponentCanDeactivate {
 
   ngOnDestroy() {
     this.subs.forEach((sub) => sub.unsubscribe());
+
+    if (environment.formStep4MapType === "vesselfinderEmbed") {
+      this.quayService.clearVesselfinderMapCache();
+    }
   }
 
   updateCostsSummary() {
@@ -882,17 +1075,46 @@ export class NoaComponent implements OnInit, OnDestroy, ComponentCanDeactivate {
       this.currentNoa.entries.length,
       this.getSummedDaysOfAllEntries(),
       this.shipData.getRawValue().shipType,
+      this.serverFeatures?.calculateDaysByHours || false
     );
   }
 
   private getSummedDaysOfAllEntries(): number {
-    return this.currentNoa.entries.reduce((sum, entry) => {
-      let period = this.shippingDuesEvaluationSerice.getShippingDuesPeriod(entry.eta, entry.etd, entry.aisArrival, entry.aisDeparture);
-      if (period.from != null && period.to != null) {
-        return sum + daysBetween(new Date(period.from), new Date(period.to));
+    let periods = this.currentNoa.entries.map(entry => 
+      this.shippingDuesEvaluationSerice.getShippingDuesPeriod(entry.eta, entry.etd, entry.aisArrival, entry.aisDeparture)
+    ).filter(period => period.from != null && period.to != null)
+    .sort((a, b) => new Date(a.from!).getTime() - new Date(b.from!).getTime());
+
+    if (this.serverFeatures?.calculateDaysByHours) {
+      return periods.reduce((sum, period) => {
+        if (period.from != null && period.to != null) {
+          return sum + daysBetween(new Date(period.from), new Date(period.to));
+        }
+        return sum;
+      }, 0);
+    }
+    else {
+      let sum = 0;
+
+      for (let i = 0; i < periods.length; i++) {
+        let currentFrom = new Date(periods[i].from!);
+        currentFrom.setHours(0, 0, 0, 0);
+        let currentTo = new Date(periods[i].to!);
+        currentTo.setHours(0, 0, 0, 0);
+        let previousTo = i == 0 ? null : new Date(periods[i - 1].to!);
+        if (previousTo != null) {
+          previousTo.setHours(0, 0, 0, 0);
+        }
+
+        sum += datesBetween(currentFrom, currentTo);
+        // Since periods do not overlap and are sorted, remove a day if it was counted twice
+        if (previousTo != null && currentFrom.getTime() <= previousTo.getTime()) {
+          sum--;
+        }
       }
+
       return sum;
-    }, 0);
+    }
   }
 
   @HostListener('window:beforeunload')
@@ -903,11 +1125,22 @@ export class NoaComponent implements OnInit, OnDestroy, ComponentCanDeactivate {
     }
 
     let data: any = this.mergeForms().mergedNoa;
-    data.state = undefined;
+    delete data.state;
+    delete data.multipleEntry;
+    if (data.entries) {
+      data.entries = data.entries.map((entry: any) => {
+        let entryCopy = {...entry};
+        delete entryCopy.state;
+        delete entryCopy.berthNumber;
+        delete entryCopy.completed;
+        return entryCopy;
+      });
+    }
+
 
     // creating a new NoA - all fields have to be empty
     if (this.originalNoa == null) {
-      return Object.values(data).every((v) => !v);
+      return !anyTruthyField(data);
     }
 
     // editing an existing NoA - no edits made
@@ -949,7 +1182,7 @@ export class NoaComponent implements OnInit, OnDestroy, ComponentCanDeactivate {
     }
 
     Object.assign(this.selectedEntry(), { state: NoaState.VERIFIED });
-    this.saveNoaEdits(this.currentNoa, this.selectedEntry().bid, false);
+    this.saveNoaEdits(this.currentNoa, this.selectedEntry().bid, true);
   }
 
   confirm() {
@@ -961,7 +1194,7 @@ export class NoaComponent implements OnInit, OnDestroy, ComponentCanDeactivate {
       header: translate('noa.markAsDepartedConfirmationHeader'),
       message: translate('noa.markAsDepartedConfirmationDetail'),
       accept: () =>
-        this.changeNoaStateAndExit(NoaState.NOTICED_ABT_DEPARTURE, 'noa.markAsDepartedSuccess', 'noa.markAsDepartedError')
+        this.changeNoaStateAndExit(NoaState.NOTICED_ABT_DEPARTURE, 'noa.markAsDepartedSuccess')
     });
   }
 
@@ -969,7 +1202,7 @@ export class NoaComponent implements OnInit, OnDestroy, ComponentCanDeactivate {
     this.confirmationService.confirm({
       header: translate('noa.cancelVerificationConfirmationHeader'),
       accept: () =>
-        this.changeNoaStateAndExit(NoaState.NOTICED_ABT_DEPARTURE, 'noa.markAsDepartedSuccess', 'noa.markAsDepartedError', false)
+        this.changeNoaStateAndExit(NoaState.NOTICED_ABT_DEPARTURE, 'noa.markAsDepartedSuccess', false)
     });
   }
 
@@ -982,7 +1215,7 @@ export class NoaComponent implements OnInit, OnDestroy, ComponentCanDeactivate {
       header: translate('noaDetails.cancelConfirmationHeader'),
       message: translate('noaDetails.cancelConfirmationDetail'),
       accept: () =>
-        this.changeNoaStateAndExit(NoaState.CANCELLED, 'noaDetails.cancelSuccess', 'noaDetails.cancelError')
+        this.changeNoaStateAndExit(NoaState.CANCELLED, 'noaDetails.cancelSuccess')
     });
   }
 
@@ -990,11 +1223,11 @@ export class NoaComponent implements OnInit, OnDestroy, ComponentCanDeactivate {
     this.confirmationService.confirm({
       header: translate('noaDetails.completeConfirmationHeader'),
       accept: () =>
-        this.changeNoaStateAndExit(NoaState.COMPLETED, 'noaDetails.completeSuccess', 'noaDetails.completeError')
+        this.changeNoaStateAndExit(NoaState.COMPLETED, 'noaDetails.completeSuccess')
     });
   }
 
-  private changeNoaStateAndExit(newState: NoaState, successMessageKey: string, errorMessageKey: string, exitWithMessage = true) {
+  private changeNoaStateAndExit(newState: NoaState, successMessageKey: string, exitWithMessage = true) {
     this.awaiting.set(true);
     this.selectedEntry().bid = this.originalNoa?.entries.find(entry => entry.berthNumber === this.selectedEntry().berthNumber)?.bid || null;
 
@@ -1003,12 +1236,12 @@ export class NoaComponent implements OnInit, OnDestroy, ComponentCanDeactivate {
         this.exitWithMessageIfNoEditedEntries(successMessageKey, exitWithMessage);
         this.selectedEntry().state = newState;
       },
-      error: () => {
+      error: (err) => {
         this.awaiting.set(false);
         this.messageService.add({
           severity: 'error',
           summary: translate('error'),
-          detail: translate(errorMessageKey),
+          detail: getErrorMessage(err),
         });
       },
     });
@@ -1018,44 +1251,143 @@ export class NoaComponent implements OnInit, OnDestroy, ComponentCanDeactivate {
     this.prepareDataToSend();
     Object.assign(this.selectedEntry(), { state: NoaState.PRIVATE });
     if (this.originalNoa) {
-      if (this.selectedEntry().state === NoaState.PRIVATE) {
-        this.saveNoaEdits(this.currentNoa);
-      } else {
-        this.messageService.add({
-          severity: 'error',
-          summary: translate('noa.cantSaveDraft'),
-        });
+      // editing existing NoA - mark all new entries as private
+      for ( let entry of this.currentNoa.entries) {
+        let orig = this.originalNoa.entries.find(entry => entry.berthNumber === this.selectedEntry().berthNumber);
+        if (!orig) {
+          entry.state = NoaState.PRIVATE;
+        }
       }
-    } else {
+      
+      this.saveNoaEdits(this.currentNoa);
+    } 
+    else {
+      // new NoA - mark all entries as private
+      for (let entry of this.currentNoa.entries) {
+        entry.state = NoaState.PRIVATE;
+      }
       this.submitNewNoa(this.currentNoa);
     }
   }
 
-  private submitNewNoa(noaRequest: NoaDTO) {
-    this.awaiting.set(true);
-    this.noaApiService.submitNoa(noaRequest).subscribe({
-      next: () =>
-        this.exitWithMessageIfNoEditedEntries('noa.submitSuccess'),
-      error: (err) => this.onActionError(err),
-    });
+  private showFileUploadInfoIfNeeded() {
+    if (this.multipartUploads.length > 0) {
+      this.messageService.add({
+        severity: 'info',
+        summary: translate('noa.fileUploadInfoHeader'),
+        detail: translate('noa.fileUploadInfoDetail'),
+      });
+    }
   }
 
-  private saveNoaEdits(noaRequest: NoaDTO, entryBid: string | null = this.selectedEntry().bid, exitWithMessage = true) {
+  private async checkIfUploadsStillExistAndShowErrorIfNeeded(): Promise<boolean> {
+    // It is possible that the user removed files after selecting them
+    // Without handling this case explicitly, the request would never finish (tested on Firefox)
+    // Check that early by trying to read a byte from each upload
+
+    let existenceChecks = this.multipartUploads.map(async (upload) => {
+      try {
+        await upload.slice(0, 1).arrayBuffer();
+        return true;
+      }
+      catch (e) {
+        return false;
+      }
+    });
+
+    if (!(await Promise.all(existenceChecks)).every(Boolean)) {
+      this.messageService.add({
+        severity: 'error',
+        summary: translate('error'),
+        detail: translate('noa.someUploadsDeleted'),
+      });
+
+      return false;
+    }
+
+    return true;
+  }
+
+  private async submitNewNoa(noaRequest: NoaDTO) {
+    let chosenQuay = !!(this.calendarData.get('quayBid')?.value);
+    let showWarning = !chosenQuay && environment.showNoSelectedQuayWarning;
+
+    // Capture map image if selection exists
+    const mapImage = await this.captureMapImageIfExists();
+
+    if (showWarning) {
+      this.confirmationService.confirm({
+        header: translate('noa.noSelectedQuayConfirmationHeader'),
+        message: translate('noa.noSelectedQuayConfirmationBody'),
+        accept: async () => {
+          this.awaiting.set(true);
+          if (!await this.checkIfUploadsStillExistAndShowErrorIfNeeded()) {
+            this.awaiting.set(false);
+            return;
+          }
+          this.showFileUploadInfoIfNeeded();
+          this.noaApiService.submitNoa(noaRequest, this.multipartUploads, mapImage || undefined).subscribe({
+            next: () => this.exitWithMessageIfNoEditedEntries('noa.submitSuccess'),
+            error: (err) => this.onActionError(err),
+          });
+        }
+      });
+    }
+    else {
+      this.awaiting.set(true);
+      if (!await this.checkIfUploadsStillExistAndShowErrorIfNeeded()) {
+        this.awaiting.set(false);
+        return;
+      }
+      this.showFileUploadInfoIfNeeded();
+      this.noaApiService.submitNoa(noaRequest, this.multipartUploads, mapImage || undefined).subscribe({
+        next: () => this.exitWithMessageIfNoEditedEntries('noa.submitSuccess'),
+        error: (err) => this.onActionError(err),
+      });
+    }
+  }
+
+  private async saveNoaEdits(noaRequest: NoaDTO, entryBid: string | null = this.selectedEntry().bid, exitWithMessage = true) {
     this.awaiting.set(true);
-    this.noaApiService.editNoa(noaRequest, entryBid).subscribe({
+    if (!await this.checkIfUploadsStillExistAndShowErrorIfNeeded()) {
+      this.awaiting.set(false);
+      return;
+    }
+    this.showFileUploadInfoIfNeeded();
+
+    // Capture map image if selection exists
+    const mapImage = await this.captureMapImageIfExists();
+
+    this.noaApiService.editNoa(noaRequest, entryBid, this.multipartUploads, mapImage || undefined).subscribe({
       next: () =>
         this.exitWithMessageIfNoEditedEntries('noa.submitSuccess', exitWithMessage),
       error: (err) => this.onActionError(err),
     });
   }
 
+  /**
+   * Capture map image if using vesselfinder map and selection exists
+   * @returns Promise<Blob | null> - The captured image or null
+   */
+  private async captureMapImageIfExists(): Promise<Blob | null> {
+    try {
+      if (this.calendar) {
+        const mapImage = await this.calendar.captureMapImage();
+        if (mapImage) {
+          return mapImage;
+        }
+      }
+      return null;
+    } catch (error) {
+      return null;
+    }
+  }
   private onActionError(err: any) {
-    let summary =
-      err.error?.message == 'Vessel restricted'
-        ? translate('noa.vesselRestrictedError', {email: this.portContactEmail})
-        : translate('noa.submitError');
-
-    this.messageService.add({ severity: 'error', summary });
+    this.messageService.add({
+      severity: 'error',
+      summary: translate('noa.submitError'),
+      detail: getErrorMessage(err),
+    });
     this.awaiting.set(false);
   }
 
@@ -1069,6 +1401,20 @@ export class NoaComponent implements OnInit, OnDestroy, ComponentCanDeactivate {
     let servicesData = this.servicesData.getRawValue();
     let calendarData = this.calendarData.getRawValue();
 
+    // Build proposedDockingPosition object if any selection field exists
+    let proposedDockingPosition = null;
+    if (calendarData.x !== null &&
+        calendarData.y !== null &&
+        calendarData.width !== null &&
+        calendarData.height !== null) {
+      proposedDockingPosition = {
+        x: calendarData.x,
+        y: calendarData.y,
+        width: calendarData.width,
+        height: calendarData.height,
+        rotation: calendarData.rotation || 0
+      };
+    }
     let mergedEntry: EntryDTO = {
       noaBid: null,
       bid: null,
@@ -1083,6 +1429,10 @@ export class NoaComponent implements OnInit, OnDestroy, ComponentCanDeactivate {
       berthNumber: null,
       nextPort: shipData.nextPort,
       lastPort: shipDetails.lastPort,
+      nextPortCode: shipData.nextPortCode,
+      nextPortCountryCode: shipData.nextPortCountryCode,
+      lastPortCode: shipDetails.lastPortCode,
+      lastPortCountryCode: shipDetails.lastPortCountryCode,
       purpose: purpose,
       cargoOperations: servicesData.cargoOperations,
       cargoOperationsNotes: servicesData.cargoOperationsNotes,
@@ -1093,14 +1443,16 @@ export class NoaComponent implements OnInit, OnDestroy, ComponentCanDeactivate {
       provisions: [],
       issuer: null,
       issuerFullName: null,
+      issuerPortStaffMember: null,
       companyId: null,
+      proposedDockingPosition: proposedDockingPosition,
     };
     let mergedShip: ShipDTO = {
       imo: shipData.imo,
       name: shipData.vesselName,
       owner: shipData.ownerName,
       shipType: shipData.shipType,
-      shipTypeOther: shipData.shipType === ShipType.OTHER ? shipData.shipTypeOther : null,
+      shipTypeOther: shipData.shipTypeOther,
       nationalityCode: shipData.nationalityCode,
       callSign: shipData.callSign,
       netTonnage: shipData.netTonnage,
@@ -1116,6 +1468,8 @@ export class NoaComponent implements OnInit, OnDestroy, ComponentCanDeactivate {
         ship: mergedShip,
         multipleEntry: this.multipleEntry,
         companyName: this.originalNoa?.companyName || null,
+        aggregateInvoiceDues: undefined,
+        files: this.documents,
     };
 
     if ((!this.currentNoa || overrideEntriesFromOriginal) && this.originalNoa) {
@@ -1172,11 +1526,14 @@ export class NoaComponent implements OnInit, OnDestroy, ComponentCanDeactivate {
   }
 
   private copyAuxiliaryEntryData(selectedEntry: EntryDTO) {
-    selectedEntry.bid = this.originalNoa?.entries.find(entry => entry.berthNumber === selectedEntry.berthNumber)?.bid || null;
-    selectedEntry.rejectionComment = this.originalNoa?.entries.find(entry => entry.berthNumber === selectedEntry.berthNumber)?.rejectionComment || undefined;
-    selectedEntry.issuerFullName = this.originalNoa?.entries.find(entry => entry.berthNumber === selectedEntry.berthNumber)?.issuerFullName || this.issuerFullName || '';
-    selectedEntry.issuer = this.originalNoa?.entries.find(entry => entry.berthNumber === selectedEntry.berthNumber)?.issuer || "";
-    selectedEntry.companyId = this.originalNoa?.entries.find(entry => entry.berthNumber === selectedEntry.berthNumber)?.companyId  || null;
+    let originalEntry = this.originalNoa?.entries.find(entry => entry.berthNumber === selectedEntry.berthNumber);
+
+    selectedEntry.bid = originalEntry?.bid || null;
+    selectedEntry.rejectionComment = originalEntry?.rejectionComment || undefined;
+    selectedEntry.issuerFullName = originalEntry?.issuerFullName || this.issuerFullName || '';
+    selectedEntry.issuerPortStaffMember = originalEntry?.issuerPortStaffMember || false;
+    selectedEntry.issuer = originalEntry?.issuer || "";
+    selectedEntry.companyId = originalEntry?.companyId  || null;
   }
 
   copyProvisionsToEntries() {
@@ -1232,82 +1589,26 @@ export class NoaComponent implements OnInit, OnDestroy, ComponentCanDeactivate {
       });
   }
 
-  private setupExternalCraneUsageManagement() {
-    let cargoOperationsSub = this.servicesData.get('cargoOperations')?.valueChanges.subscribe((value) => {
-      this.setExternalCraneUsageSelected();
-      this.setExternalCraneUsageManaged();
-      this.setExternalCraneUsageAmount();
-    });
+  onDocumentsChanged(documents: DocumentDTO[]) {
+    this.documents = documents;
+    
+    this.updateCurrentNoaAndSelectedEntry();
 
-    let amountsSub = this.$selectedCommodities.subscribe(() => this.setExternalCraneUsageAmount());
-
-    if (cargoOperationsSub) {
-      this.subs.push(cargoOperationsSub);
-    }
-    if (amountsSub) {
-      this.subs.push(amountsSub);
+    if (this.originalNoa) {
+      this.formattedDifferences = this.noaDifferenceService.getFormattedDifferences(this.originalNoa, this.currentNoa, this.allCostTypes());
     }
   }
 
-  private isManaged(tag: CostTypeTag): boolean {
-    return this.automaticallyManagedServiceTags().includes(tag);
-  }
-
-  private setExternalCraneUsageAmount() {
-    if (!this.isManaged(CostTypeTag.EXTERNAL_CRANE_USAGE)) return;
-
-    let craneService = 
-      this.selectedServices().find((service) => service.costType.tag === CostTypeTag.EXTERNAL_CRANE_USAGE) || 
-      this.availableServices().find((service) => service.costType.tag === CostTypeTag.EXTERNAL_CRANE_USAGE);
-  
-    if (craneService) {
-      let totalAmount = this.selectedCommodities().reduce((sum, commodity) => sum + commodity.quantities.reduce((a, b) => a + b, 0), 0);
-      craneService.quantities[0] = totalAmount;
+  hasOnlyDocumentChanges(): boolean {
+    if (!this.formattedDifferences) {
+      return false;
     }
-  }
+    
+    let hasDocumentChanges = !!this.formattedDifferences?.['_noa']?.['files'];
+    let hasOtherChangesOnFirstLevel = Object.keys(this.formattedDifferences).length > 1;
+    let hasOtherChangesOnSecondLevel = Object.keys(this.formattedDifferences?.['_noa'] || {}).length > 1;
 
-  private setExternalCraneUsageManaged() {
-    let value = this.servicesData.get('cargoOperations')?.value;
-
-    if (value === CargoOperations.SHORE_CRANE && !this.isManaged(CostTypeTag.EXTERNAL_CRANE_USAGE)) {
-      this.automaticallyManagedServiceTags.update((tags) => [...tags, CostTypeTag.EXTERNAL_CRANE_USAGE]);
-    }
-    else if (value !== CargoOperations.SHORE_CRANE) {
-      this.automaticallyManagedServiceTags.update((tags) => tags.filter(tag => tag !== CostTypeTag.EXTERNAL_CRANE_USAGE));
-    }
-  }
-
-  private setExternalCraneUsageSelected() {
-    let value = this.servicesData.get('cargoOperations')?.value;
-    let existingCraneService = this.selectedServices().find(
-      (service) => service.costType.tag === CostTypeTag.EXTERNAL_CRANE_USAGE
-    );
-
-    if (value === CargoOperations.SHORE_CRANE && !existingCraneService) {
-      // Add external crane usage
-      let craneService = this.availableServices().find(
-        (service) => service.costType.tag === CostTypeTag.EXTERNAL_CRANE_USAGE
-      );
-      if (craneService) {
-        this.selectedServices.update((services) => [...services, craneService]);
-
-        if (this.currentStep == 2) {
-          // Show message only if the user is on the services step (prevent showing the message on page load)
-          this.messageService.add({
-            severity: 'warn',
-            summary: translate('noa.addedCraneService'),
-          });
-        }
-      }
-    }
-    else if (value !== CargoOperations.SHORE_CRANE && existingCraneService && this.isManaged(CostTypeTag.EXTERNAL_CRANE_USAGE)) {
-      // Remove external crane usage if it exists
-      this.selectedServices.update((services) =>
-        services.filter(
-          (service) => service.costType.tag !== CostTypeTag.EXTERNAL_CRANE_USAGE
-        )
-      );
-    }
+    return hasDocumentChanges && !hasOtherChangesOnFirstLevel && !hasOtherChangesOnSecondLevel;
   }
 
   updateHistoricalDifferences() {
@@ -1327,19 +1628,28 @@ export class NoaComponent implements OnInit, OnDestroy, ComponentCanDeactivate {
     return (diffCount > 0 || !!comment);
   }
 
-  submitNoaRejection() {
+  async submitNoaRejection() {
+    this.awaiting.set(true);
+    if (!await this.checkIfUploadsStillExistAndShowErrorIfNeeded()) {
+      this.awaiting.set(false);
+      return;
+    }
     this.prepareDataToSend();
     this.selectedEntry().rejectionComment = this.comment;
     this.selectedEntry().state = NoaState.REJECTED;
     this.currentNoa.bid = this.originalNoa!.bid;
-    this.awaiting.set(true);
-    this.noaApiService.rejectNoa(this.currentNoa, this.selectedEntry().bid!).subscribe({
+    this.showFileUploadInfoIfNeeded();
+
+    const mapImage = await this.captureMapImageIfExists();
+
+    this.noaApiService.rejectNoa(this.currentNoa, this.selectedEntry().bid!, this.multipartUploads, mapImage || undefined).subscribe({
       next: () =>
         this.exitWithMessageIfNoEditedEntries('noa.noaRejectionSuccess'),
-      error: () => {
+      error: (e: any) => {
         this.messageService.add({
           severity: 'error',
           summary: translate('noa.noaRejectionError'),
+          detail: getErrorMessage(e),
         });
         this.awaiting.set(false);
       },
@@ -1353,7 +1663,7 @@ export class NoaComponent implements OnInit, OnDestroy, ComponentCanDeactivate {
   }
 
   @HostListener('window:keydown', ['$event'])
-  private fastFormCompletion(event: KeyboardEvent) {
+  protected fastFormCompletion(event: KeyboardEvent) {
     if (environment.production || !(event.target instanceof HTMLBodyElement)) {
       return;
     }
@@ -1367,6 +1677,11 @@ export class NoaComponent implements OnInit, OnDestroy, ComponentCanDeactivate {
     if (event.key === '.') {
       console.log(this.currentNoa);
       console.log(this.auxEntryData);
+      console.log(this.selectedEntry());
+      console.log(this.documents);
+      console.log(this.multipartUploads);
+      console.log(this.formattedDifferences);
+      console.log(this.hasOnlyDocumentChanges());
     }
   }
 
@@ -1382,4 +1697,5 @@ export class NoaComponent implements OnInit, OnDestroy, ComponentCanDeactivate {
 
   protected readonly Object = Object;
   protected readonly NoaState = NoaState;
+  protected readonly environment = environment;
 }

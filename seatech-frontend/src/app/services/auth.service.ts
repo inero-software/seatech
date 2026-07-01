@@ -81,6 +81,12 @@ export class AuthService {
     return true;
   }
 
+  isWithinUserCompany(entryDTO: EntryDTO): boolean {
+    let userData = this.keycloakService.getKeycloakInstance()
+    let companyId : number | undefined = userData.tokenParsed ? userData.tokenParsed['company'] : undefined;
+    return entryDTO.companyId === companyId;
+  }
+
   canEditCargoAmountOnly(entryDTO: EntryDTO): boolean {
     return this.isNoaCreator() &&
       entryDTO.issuer === this.getUserId() &&

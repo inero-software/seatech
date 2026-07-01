@@ -8,6 +8,7 @@ import { translate, TranslocoDirective } from '@jsverse/transloco';
 import { InputTextModule } from 'primeng/inputtext';
 import { isImoValid } from '../../../validators/noa-validators';
 import { DropdownModule } from 'primeng/dropdown';
+import { getErrorMessage } from '../../../utils/validation-utils';
 
 @Component({
   selector: 'app-noas',
@@ -52,8 +53,8 @@ export class NoasComponent {
         this.messageService.add({ severity: 'success', summary: translate('admin.noas.deleteSuccess') });
         this.isDeleting = false;
       },
-      error: (err) => {
-        this.messageService.add({ severity: 'error', summary: translate('error'), detail: translate('admin.noas.deleteError') });
+      error: (err: any) => {
+        this.messageService.add({ severity: 'error', summary: translate('admin.noas.deleteError'), detail: getErrorMessage(err) });
         this.isDeleting = false;
       }
     });
@@ -82,8 +83,8 @@ export class NoasComponent {
         this.messageService.add({ severity: 'success', summary: translate('admin.noas.generateSuccess') });
         this.isGenerating = false;
       },
-      error: (err) => {
-        this.messageService.add({ severity: 'error', summary: translate('error'), detail: translate('admin.noas.generateError') });
+      error: (err: any) => {
+        this.messageService.add({ severity: 'error', summary: translate('admin.noas.generateError'), detail: getErrorMessage(err) });
         this.isGenerating = false;
       }
     });
@@ -119,8 +120,8 @@ export class NoasComponent {
         this.messageService.add({ severity: 'success', summary: translate('admin.noas.simulateSuccess') });
         this.isSimulating = false;
       },
-      error: (err) => {
-        this.messageService.add({ severity: 'error', summary: translate('error'), detail: translate('admin.noas.simulateError') });
+      error: (err: any) => {
+        this.messageService.add({ severity: 'error', summary: translate('admin.noas.simulateError'), detail: getErrorMessage(err) });
         this.isSimulating = false;
       }
     });

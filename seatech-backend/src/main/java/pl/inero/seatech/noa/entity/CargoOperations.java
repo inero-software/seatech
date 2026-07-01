@@ -1,5 +1,19 @@
 package pl.inero.seatech.noa.entity;
 
-public enum CargoOperations {
-    SHORE_CRANE, SELF_LOADING_OR_DISCHARGING, CONVEYOR_BELT, NONE
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import lombok.*;
+import org.hibernate.envers.Audited;
+
+@Entity
+@NoArgsConstructor
+@AllArgsConstructor
+@Getter
+@Setter
+@Audited
+@EqualsAndHashCode(of = "value")
+public class CargoOperations {
+    @Id
+    String value;
+    int priority;
 }

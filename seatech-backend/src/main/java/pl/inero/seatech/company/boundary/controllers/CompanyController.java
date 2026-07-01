@@ -36,7 +36,8 @@ public class CompanyController {
 
     @PutMapping
     @ResponseStatus(HttpStatus.OK)
-    public void updateCompany(@RequestBody CompanyDTO request) {
+    public ResponseEntity<Void> updateCompany(@RequestBody CompanyDTO request) {
         companyService.updateCompany(request);
+        return ResponseEntity.ok().build();
     }
 }

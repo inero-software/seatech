@@ -1,5 +1,5 @@
 <app-layout-with-header *transloco="let t; prefix: 'noa'">
-	<p-toast></p-toast>
+
   <p-confirmDialog />
 
   <app-entries-table-sidebar
@@ -7,8 +7,11 @@
     [currentNoa]="currentNoa"
     [selectedEntry]="selectedEntry()"
     [auxEntryData]="auxEntryData"
+    [quays]="quays()"
+    [allCostTypes]="allCostTypes()"
     (selectEntry)="selectEntry($event)"
     (verifyEntry)="verifyEntry($event)"
+    (completeEntry)="completeEntry($event)"
     (addEntry)="addEntry()"
   ></app-entries-table-sidebar>
 
@@ -27,7 +30,7 @@
       </ng-template>
       <ng-container >
         <label for="multipleEntry" style="margin: 0 0.5em 0 1em; font-weight: normal; color: black">{{t('multipleEntry')}}</label>
-          <p-checkbox id="multipleEntry" [(ngModel)]="multipleEntry" [binary]="true" [disabled]="(this.originalNoa?.entries?.length ?? 0) > 1"/>
+          <p-checkbox id="multipleEntry" [(ngModel)]="multipleEntry" [binary]="true" [disabled]="(this.originalNoa?.entries?.length ?? 0) > 1" (onChange)="updatePortValidatorsFromConfig()"/>
       </ng-container>
     </h3>
   </div>
@@ -54,11 +57,12 @@
             [isDraft]="this.selectedEntry().state === NoaState.AUTO_DRAFT"
             (recalculateCostsSummary)="updateCostsSummary()"
             [formattedHistoricalDifferences]="formattedHistoricalDifferences"
+            [allAisDepartureSuggestions]="aisDepartureSuggestions"
           ></app-ship-data>
           <ng-container *ngIf="formattedHistoricalDifferences['_noa'] && Object.keys(formattedHistoricalDifferences['_noa']).length > 0 || (selectedEntry() &&formattedHistoricalDifferences[selectedEntry().berthNumber!] && Object.keys(formattedHistoricalDifferences[selectedEntry().berthNumber!]).length !== 0)">
             <div class="details-container p-2">
               <app-noa-difference-list [formattedDifferences]="formattedHistoricalDifferences" [selectedEntry]="selectedEntry()"
-                                       [comment]="this.selectedEntry().rejectionComment"></app-noa-difference-list>
+                                       [comment]="this.selectedEntry().rejectionComment" [hasSystemChanges]="hasSystemChanges"></app-noa-difference-list>
             </div>
           </ng-container>
         </div>
@@ -70,16 +74,20 @@
 				<app-ship-details
 					[form]="shipDetails"
           [readonly]="readonly()"
+          [readonlyDocuments]="readonlyDocuments()"
           [readonlyOverrideCargoAmount]="canEditCargoAmountOnly"
 					[awaiting]="awaiting()"
 					[availableCommodities]="availableCommodities()"
           [(selectedCommodities)]="selectedCommodities"
           [formattedHistoricalDifferences]="formattedHistoricalDifferences"
+          [(multipartUploads)]="multipartUploads"
+          [documents]="documents"
+          (documentsChange)="onDocumentsChanged($event)"
         ></app-ship-details>
           <ng-container *ngIf="formattedHistoricalDifferences['_noa'] && Object.keys(formattedHistoricalDifferences['_noa']).length > 0 || (selectedEntry() &&formattedHistoricalDifferences[selectedEntry().berthNumber!] && Object.keys(formattedHistoricalDifferences[selectedEntry().berthNumber!]).length !== 0)">
             <div class="details-container p-2">
               <app-noa-difference-list [formattedDifferences]="formattedHistoricalDifferences"
-                                       [comment]="this.selectedEntry().rejectionComment" [selectedEntry]="selectedEntry()"></app-noa-difference-list>
+                                       [comment]="this.selectedEntry().rejectionComment" [selectedEntry]="selectedEntry()" [hasSystemChanges]="hasSystemChanges"></app-noa-difference-list>
             </div>
           </ng-container>
         </div>
@@ -94,7 +102,6 @@
 					[awaiting]="awaiting()"
 					[availableServices]="availableServices()"
 					[(selectedServices)]="selectedServices"
-          [automaticallyManagedServiceTags]="automaticallyManagedServiceTags()"
           [formattedHistoricalDifferences]="formattedHistoricalDifferences"
           [quays]="quays()"
           [shipDataForm]="shipData"
@@ -102,26 +109,29 @@
           <ng-container *ngIf="formattedHistoricalDifferences['_noa'] && Object.keys(formattedHistoricalDifferences['_noa']).length > 0 || (selectedEntry() &&formattedHistoricalDifferences[selectedEntry().berthNumber!] && Object.keys(formattedHistoricalDifferences[selectedEntry().berthNumber!]).length !== 0)">
             <div class="details-container p-2">
               <app-noa-difference-list [formattedDifferences]="formattedHistoricalDifferences"
-                                       [comment]="this.selectedEntry().rejectionComment" [selectedEntry]="selectedEntry()"></app-noa-difference-list>
+                                       [comment]="this.selectedEntry().rejectionComment" [selectedEntry]="selectedEntry()" [hasSystemChanges]="hasSystemChanges"></app-noa-difference-list>
             </div>
           </ng-container>
         </div>
 			</ng-template>
 		</p-stepperPanel>
-    <p-stepperPanel [header]="t('calendar')">
-      <ng-template pTemplate="content">
-        <ng-container>
-          <app-calendar
-            [noa]="this.currentNoa"
-            [readonly]="readonly()"
-            [showDetails]="isPortCoordinator()"
-            [calendarData]="calendarData"
-            [selectedEntry]="selectedEntry()"
-            #calendar
-          ></app-calendar>
-        </ng-container>
-      </ng-template>
-    </p-stepperPanel>
+    @if (shouldShowCalendarStep()) {
+      <p-stepperPanel [header]="environment.formStep4MapType === 'vesselfinderEmbed' ? t('dockingPosition') : t('calendar') ">
+        <ng-template pTemplate="content">
+          <ng-container>
+            <app-calendar
+              [noa]="this.currentNoa"
+              [readonly]="readonly()"
+              [showDetails]="isPortCoordinator()"
+              [calendarData]="calendarData"
+              [selectedEntry]="selectedEntry()"
+              [formattedDifferences]="formattedHistoricalDifferences"
+              #calendar
+            ></app-calendar>
+          </ng-container>
+        </ng-template>
+      </p-stepperPanel>
+    }
 	</p-stepper>
 
   <app-noa-bottom-bar [invoiceDues]="getMostPreciseInvoiceDues()">
@@ -160,7 +170,7 @@
     <div class="d-flex flex-row">
       <div *ngIf="displayRejectionDialog" class="p-2">
         <app-noa-difference-list [formattedDifferences]="formattedDifferences"
-                                 [comment]="undefined"
+                                 [comment]="undefined" [hasSystemChanges]="false"
         >
         </app-noa-difference-list>
         <p-button [label]="t('send')" (click)="submitNoaRejection()" [disabled]="comment.length <= 0" *ngIf="displayRejectionDialog"
@@ -169,14 +179,14 @@
     </div>
   </p-dialog>
 
-  <app-noa-invoice-dialog
+  <app-invoice-dialog-entry
     [visible]="displayInvoiceDialog"
     [allCostTypes]="allCostTypes()"
     [invoiceDues]="getMostPreciseInvoiceDues()"
     [companyName]="originalNoa?.companyName"
     [vesselName]="shipData.get('vesselName')!.value"
     (onHide)="displayInvoiceDialog = false">
-  </app-noa-invoice-dialog>
+  </app-invoice-dialog-entry>
 
   <app-assign-issuer-dialog
     [visible]="displayAssignIssuerDialog"

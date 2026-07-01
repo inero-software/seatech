@@ -12,7 +12,9 @@ import org.springframework.test.annotation.DirtiesContext;
 import pl.inero.seatech.TestsConfig;
 import pl.inero.seatech.noa.boundary.controllers.dto.NoaCriteriaDTO;
 import pl.inero.seatech.noa.boundary.controllers.dto.NoaSortBy;
+import pl.inero.seatech.noa.control.repositories.CargoOperationsRepository;
 import pl.inero.seatech.noa.control.repositories.NoaRepository;
+import pl.inero.seatech.noa.control.repositories.ShipTypeRepository;
 import pl.inero.seatech.noa.entity.Noa;
 import pl.inero.seatech.noa.entity.NoaState;
 import pl.inero.seatech.util.TestDataInitializer;
@@ -32,8 +34,8 @@ public class NoaFilterServiceTest {
     private NoaFilterService noaFilterService;
 
     @BeforeAll
-    public static void setup(@Autowired NoaService noaService) {
-        TestDataInitializer.initializeNoaDtos()
+    public static void setup(@Autowired NoaService noaService, @Autowired CargoOperationsRepository cargoOperationsRepository, @Autowired ShipTypeRepository shipTypeRepository) {
+        TestDataInitializer.initializeNoaDtos(cargoOperationsRepository.findAll(), shipTypeRepository.findAll())
                 .forEach(noaService::createNoa);
     }
 

@@ -17,6 +17,7 @@
   </h3>
   }
 
+  @if (isLoggedIn()) {
   <div class="ml-auto flex items-center" style="align-items: center;">
     <div class="nav-button" (click)="chatPanel.toggle($event)">
       <i class="pi pi-bell">
@@ -61,4 +62,11 @@
       <i class="pi pi-power-off" (click)="signOut()" id="cy-log-out"></i>
     </div>
   </div>
+  } @else {
+  <div class="ml-auto flex items-center" style="align-items: center;">
+    <div class="nav-button language-selector">
+      <app-lang-choice></app-lang-choice>
+    </div>
+  </div>
+  }
 </div>

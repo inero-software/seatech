@@ -15,7 +15,9 @@ import { NoaStatusUpdate } from '../../models/noa-status-update';
 import { getNoaStateColor } from '../../models/noa.model';
 import { AuthService } from '../../services/auth.service';
 import { UserNotificationService } from '../../services/user-notification.service';
+import { LangChoiceComponent } from '../settings/lang-choice/lang-choice.component';
 import { SettingsComponent } from '../settings/settings.component';
+import { KeycloakService } from "keycloak-angular";
 
 @Component({
   selector: 'app-navbar',
@@ -30,6 +32,7 @@ import { SettingsComponent } from '../settings/settings.component';
     TranslocoDirective,
     SettingsComponent,
     TooltipModule,
+    LangChoiceComponent,
   ],
   templateUrl: './navbar.component.html',
   styleUrl: './navbar.component.scss',
@@ -39,6 +42,7 @@ export class NavbarComponent {
     UserNotificationService,
   );
   authService: AuthService = inject(AuthService);
+  keycloakService: KeycloakService = inject(KeycloakService);
   router: Router = inject(Router);
   translocoService = inject(TranslocoService);
   roles?: string[];
@@ -47,6 +51,10 @@ export class NavbarComponent {
 
   constructor() {
     this.roles = this.authService.getUserRolesSortedByPriority();
+  }
+
+  isLoggedIn() {
+    return this.keycloakService.isLoggedIn();
   }
 
   navigateToList(notification: NoaStatusUpdate) {

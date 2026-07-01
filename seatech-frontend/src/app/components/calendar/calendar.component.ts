@@ -2,7 +2,7 @@ import { Component, inject, input, Input, OnInit, ViewChild } from '@angular/cor
 import { ReservationsComponent } from './reservations/reservations.component';
 import { MapComponent } from './map/map.component';
 import { Quay } from '../../models/quay.model';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { ButtonDirective } from 'primeng/button';
 import { QuayService } from '../../services/quay.service';
 import { DialogModule } from 'primeng/dialog';
@@ -15,6 +15,9 @@ import {TranslocoDirective, TranslocoPipe} from '@jsverse/transloco';
 import { Store } from '@ngrx/store';
 import { selectQuay } from '../../store/quays/quays.reducer';
 import {MessageModule} from 'primeng/message';
+import { TooltipModule } from "primeng/tooltip";
+import { environment } from '../../../environments/environment';
+import { MapVesselfinderComponent } from "./map-vesselfinder/map-vesselfinder.component";
 
 @Component({
   selector: 'app-calendar',
@@ -30,6 +33,8 @@ import {MessageModule} from 'primeng/message';
     NgIf,
     MessageModule,
     TranslocoDirective,
+    TooltipModule,
+    MapVesselfinderComponent,
   ],
   providers: [DatePipe],
   templateUrl: './calendar.component.html',
@@ -37,25 +42,37 @@ import {MessageModule} from 'primeng/message';
 })
 export class CalendarComponent implements OnInit {
   @ViewChild('map') map!: MapComponent;
+  @ViewChild('mapVesselfinder') mapVesselfinder!: MapVesselfinderComponent;
 
   @Input() noa: NoaDTO | undefined = undefined;
   @Input() showDetails = true;
   @Input() readonly = false;
   @Input() calendarData: FormGroup | undefined = undefined
+  @Input() public = false;
+  @Input() formattedDifferences: { [bid: string]: { [key: string]: { original: any; edited: any; headerOnly?: boolean } } } = {};
   selectedEntry = input<EntryDTO>();
 
   quays: Quay[] = [];
   selectedQuay: Quay | undefined = undefined;
   blockedBollards: number[] = [];
   fittingQuays: Quay[] = []
+  showAllQuays: boolean = false;
+  enablePublicCalendar: boolean = environment.enablePublicCalendar;
 
   router = inject(Router);
+  route = inject(ActivatedRoute);
   quayService = inject(QuayService);
   store = inject(Store);
 
   initialized: boolean = false;
 
   ngOnInit() {
+    this.route.data.subscribe(data => {
+      if (data['readonly'] !== undefined) this.readonly = data['readonly'];
+      if (data['public'] !== undefined) this.public = data['public'];
+      if (data['showAllQuays'] !== undefined) this.showAllQuays = data['showAllQuays'];
+    });
+
     this.initializeQuays();
   }
 
@@ -68,7 +85,10 @@ export class CalendarComponent implements OnInit {
   }
 
   private fetchAllQuays() {
-    const $request = this.store.select(selectQuay).pipe(map((quays) => [...quays]));
+    const $request = this.public
+        ? this.quayService.getQuays()
+        : this.store.select(selectQuay).pipe(map((quays) => [...(quays || [])]));
+
     return this.fetchQuays<Quay[]>($request, (quays) => this.handleQuayResponse(quays, []));
   }
 
@@ -95,7 +115,7 @@ export class CalendarComponent implements OnInit {
   }
 
   private handleQuayResponse(quays: Quay[], bollards: number[]) {
-    if (!quays || !bollards) return;
+    if (!quays) return;
     this.quays = this.sortedQuays(quays);
     this.selectedQuay = this.setupQuay();
     this.blockedBollards = bollards;
@@ -126,7 +146,9 @@ export class CalendarComponent implements OnInit {
     const newIndex =
       (currentIndex + index + this.quays.length) % this.quays.length;
     this.selectedQuay = this.quays[newIndex];
-    this.map?.selectQuay(this.selectedQuay);
+    if (this.noa) {
+      this.map?.selectQuay(this.selectedQuay);
+    }
   }
 
   onMapInitialized() {
@@ -137,4 +159,17 @@ export class CalendarComponent implements OnInit {
   get isSelectedQuayNotFitting(): boolean {
     return this.selectedQuay !== undefined && !this.fittingQuays.some(q => q.bid === this.selectedQuay?.bid);
   }
+
+  openPublicCalendar() {
+    window.open('/public-calendar', '_blank');
+  }
+
+  async captureMapImage(): Promise<Blob | null> {
+    if (environment.formStep4MapType === "vesselfinderEmbed" && this.mapVesselfinder) {
+      return await this.mapVesselfinder.captureImage();
+    }
+    return null;
+  }
+
+  protected readonly environment = environment;
 }

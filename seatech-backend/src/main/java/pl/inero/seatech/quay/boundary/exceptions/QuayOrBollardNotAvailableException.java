@@ -6,6 +6,6 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 @ResponseStatus(HttpStatus.BAD_REQUEST)
 public class QuayOrBollardNotAvailableException extends RuntimeException {
     public QuayOrBollardNotAvailableException() {
-        super("Bollards are not available on the selected quay.");
+        super("quay.unavailable");
     }
 }

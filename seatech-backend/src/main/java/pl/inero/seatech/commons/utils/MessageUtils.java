@@ -17,6 +17,15 @@ public class MessageUtils {
         }
     }
 
+    public static String getMessageOrDefault(String key, String defaultValue, String locale, MessageSource messageSource) {
+        try {
+            Locale loc = Locale.forLanguageTag(locale);
+            return messageSource.getMessage(key, null, loc);
+        } catch (NoSuchMessageException e) {
+            return defaultValue;
+        }
+    }
+
     public static String translateSubstrings(String input, Locale locale, MessageSource messageSource) {
         return Arrays.stream(input.split("(?<=\\s)|(?=\\s)"))
                 .map(token -> token.isBlank() ? token

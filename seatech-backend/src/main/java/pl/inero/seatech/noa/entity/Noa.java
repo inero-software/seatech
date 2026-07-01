@@ -7,6 +7,7 @@ import org.hibernate.envers.Audited;
 import pl.inero.seatech.commons.utils.SafeAccess;
 import pl.inero.seatech.auth.entity.UserData;
 import pl.inero.seatech.company.entity.Company;
+import pl.inero.seatech.uploads.entity.DocumentMetadata;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -54,6 +55,9 @@ public class Noa {
     private Entry currentEntry;
 
     private boolean multipleEntry = false;
+
+    @OneToMany(mappedBy = "noa", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<DocumentMetadata> documents;
 
     public LocalDateTime getEta() {
         return SafeAccess.getOrNull(currentEntry, Entry::getEta);

@@ -1,0 +1,6 @@
+<table *transloco="let t; prefix: 'noa.invoiceData'">
+  <app-header-row></app-header-row>
+
+  <app-provision-rows [provisionPrices]="provisionPrices()" [nameOfCostTypeWithBid]="nameOfCostTypeWithBid.bind(this)"></app-provision-rows>
+  <app-total-rows [totals]="totals()"></app-total-rows>
+</table>

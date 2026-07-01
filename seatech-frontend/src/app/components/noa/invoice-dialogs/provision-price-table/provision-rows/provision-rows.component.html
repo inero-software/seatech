@@ -1,0 +1,8 @@
+@for (due of provisionPrices(); track due.bid) {
+  <tr>
+    <td class="name-col">{{ nameOfCostTypeWithBid()(due.bid) }}</td>
+    <td class="price-per-col">{{due.pricePer}} {{ due.currency }}</td>
+    <td class="quantities-col">{{ describeQuantities(due.quantities) }}</td>
+    <td class="price-col">{{ due.price }} {{ due.currency }}</td>
+  </tr>
+}

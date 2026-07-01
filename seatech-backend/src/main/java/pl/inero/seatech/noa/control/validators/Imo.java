@@ -12,7 +12,7 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 @Constraint(validatedBy = ImoValidator.class)
 public @interface Imo {
-    String message() default "Invalid IMO number";
+    String message() default "{imo.invalid}";
 
     // Boilerplate
     Class<?>[] groups() default {};

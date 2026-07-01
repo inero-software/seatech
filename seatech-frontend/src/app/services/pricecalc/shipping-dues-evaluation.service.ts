@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
-import { CostCategory, CostTypeDTO, ShippingDueRuleOperation, ShippingDueRulesConditionDTO, ShippingDueRuleValueToCheck, ShippingDueRuleValueToMultiply } from '../../models/cost-type.model';
-import { ProvisionPriceDTO, ShipType } from '../../components/noa/models/form-models';
-import { daysBetween } from '../../utils/date-utils';
+import { CostCategory, CostTypeDTO, ShippingDueRuleOperation, ShippingDueRulesConditionDTO, ShippingDueRulesMultiplyByDTO, ShippingDueRuleValueToCheck, ShippingDueRuleValueToMultiply } from '../../models/cost-type.model';
+import { ProvisionPriceDTO, QuantityDTO } from '../../components/noa/models/form-models';
+import { datesBetween, daysBetween } from '../../utils/date-utils';
 import { PriceCalculationService } from './price-calculation.service';
 
 @Injectable({
@@ -10,7 +10,7 @@ import { PriceCalculationService } from './price-calculation.service';
 export class ShippingDuesEvaluationService {
   private priceCalculationService = inject(PriceCalculationService);
 
-  private conditionsMatch(conditions: ShippingDueRulesConditionDTO[], anyMatch: boolean, days: number, entries: number, shipType: ShipType): boolean {
+  private conditionsMatch(conditions: ShippingDueRulesConditionDTO[], anyMatch: boolean, days: number, entries: number, shipType: string): boolean {
     for (const condition of conditions) {
       let matches: boolean;
 
@@ -63,14 +63,36 @@ export class ShippingDuesEvaluationService {
     };
   }
 
-  private evaluateShippingDue(ct: CostTypeDTO, grossTonnage: number | null | undefined, length: number | null | undefined, days: number): ProvisionPriceDTO {
-    let price = this.priceCalculationService.priceOfCostType(ct, grossTonnage, length);
+  private createQuantityDTO(value: number, unit: string, mult: ShippingDueRulesMultiplyByDTO): QuantityDTO {
+    if (mult.valueOffset && mult.valueOffset !== 0) {
+      value = value + mult.valueOffset;
+      let operation = mult.valueOffset > 0 ? "+" : "-";
+      unit += " (" + operation + Math.abs(mult.valueOffset) + ")";
+    }
 
-    if (!ct.shippingDueRules?.multipliers) {
+    if (mult.valueMinimum > value) {
+      value = mult.valueMinimum;
+      unit = unit + " (min " + mult.valueMinimum + ")";
+    }
+
+    return {
+      amount: value.toFixed(2),
+      unit: unit
+    };
+  }
+
+  private evaluateShippingDue(ct: CostTypeDTO, grossTonnage: number | null | undefined, length: number | null | undefined, days: number): ProvisionPriceDTO {
+    let price: number = this.priceCalculationService.priceOfCostType(ct, grossTonnage, length);
+    let pricePer: string = price.toFixed(2);
+    let quantities: QuantityDTO[] = [];
+
+    if (!ct.shippingDueRules?.multipliers || ct.shippingDueRules.multipliers.length === 0) {
       return {
         bid: ct.bid,
         price: price.toFixed(2),
-        currency: ct.currency
+        currency: ct.currency,
+        pricePer,
+        quantities: null
       };
     }
 
@@ -79,9 +101,11 @@ export class ShippingDuesEvaluationService {
 
       switch (mult.valueToMultiplyBy) {
         case ShippingDueRuleValueToMultiply.GT:
+          quantities.push(this.createQuantityDTO(grossTonnage || 0, 'GT', mult));
           multiplyBy = grossTonnage || 0;
           break;
         case ShippingDueRuleValueToMultiply.DAYS:
+          quantities.push(this.createQuantityDTO(days, 'days', mult));
           multiplyBy = days;
           break;
         default:
@@ -99,7 +123,9 @@ export class ShippingDuesEvaluationService {
     return {
       bid: ct.bid,
       price: price.toFixed(2),
-      currency: ct.currency
+      currency: ct.currency,
+      pricePer,
+      quantities: quantities.length > 0 ? quantities : null
     };
   }
 
@@ -112,7 +138,8 @@ export class ShippingDuesEvaluationService {
     grossTonnage: number | null | undefined,
     length: number | null | undefined,
     entries: number,
-    shipType: ShipType,
+    shipType: string,
+    calculateDaysByHours: boolean,
   ): {shippingDuesBasedOnAis: boolean, dues: ProvisionPriceDTO[]} {
     if (!shippingDues || !grossTonnage || !length) return { dues: [], shippingDuesBasedOnAis: false };
 
@@ -121,7 +148,9 @@ export class ShippingDuesEvaluationService {
       return { dues: [], shippingDuesBasedOnAis: false };
     }
 
-    let days = daysBetween(period.from, period.to);
+    let days = calculateDaysByHours
+        ? daysBetween(period.from, period.to)
+        : datesBetween(period.from, period.to);
     
     let dues = this.evaluateShippingDues(
       shippingDues, ct => !ct.shippingDueRules!.perNoa || entries == 1, 
@@ -137,7 +166,7 @@ export class ShippingDuesEvaluationService {
     entries: number, 
     grossTonnage: number | null | undefined, 
     length: number | null | undefined,
-    shipType: ShipType,
+    shipType: string,
   ): ProvisionPriceDTO[] {
     if (!shippingDues || !grossTonnage || !length) return [];
 
@@ -152,7 +181,7 @@ export class ShippingDuesEvaluationService {
     extraFilter: (costType: CostTypeDTO) => boolean, 
     days: number, 
     entries: number, 
-    shipType: ShipType, 
+    shipType: string, 
     grossTonnage: number, 
     length: number): ProvisionPriceDTO[] {
 
